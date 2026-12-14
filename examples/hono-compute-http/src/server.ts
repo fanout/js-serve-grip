@@ -19,7 +19,7 @@ const CHANNEL_NAME = 'test';
 const serveGripMiddleware = serveGrip<Env>((c) => {
     return {
         grip: c.env.grip.get('GRIP_URL') ?? 'http://localhost:5561/',
-        gripVerifyKey: c.env.grip.get('GRIP_VERIFY_KEY'),
+        gripVerifyKey: c.env.grip.get('GRIP_VERIFY_KEY') ?? undefined,
     } satisfies IServeGripConfig;
 });
 

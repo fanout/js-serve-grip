@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [unreleased]
 
+- Support Hono 5. The optional peer dependency is now `^4.0.0 || ^5.0.0`.
+- Build against Hono 5 and `@fastly/js-compute` 4.4
+- Update the Hono examples to Hono 5. The Node.js examples use `@hono/node-server` 2, and the Compute examples use `@fastly/hono-fastly-compute` 0.5.0-beta.0 and `@fastly/js-compute` 4.4.
+- Fix a type error for `gripVerifyKey` in the Hono Compute examples
+
 ## [4.3.0] - 2026-11-08
 
 - Support `@fastly/js-compute` 4. The optional peer dependency is now `^3.0.0 || ^4.0.0`.
