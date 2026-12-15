@@ -14,18 +14,28 @@ import debug from '../debug.js';
 import type { IResponseGrip } from '../IResponseGrip.js';
 import type { IRequestGrip } from '../IRequestGrip.js';
 import type { IServeGripConfig } from '../IServeGripConfig.js';
+import type { GripSigContext } from '../gripSig.js';
 import { type OnAfterSetupParams, ServeGripBase } from '../ServeGripBase.js';
 
+export type { GripSigContext };
+
 export type GripContext =
-    & IRequestGrip
+    & Omit<IRequestGrip, 'isProxied' | 'isSigned' | 'needsSigned'>
     & IResponseGrip
     & {
+        /** @deprecated Use `c.var.gripSig.isProxied`. */
+        isProxied: boolean,
+        /** @deprecated Use `c.var.gripSig.isSigned`. */
+        isSigned: boolean,
+        /** @deprecated Use `c.var.gripSig.needsSigned`. */
+        needsSigned: boolean,
         getPublisher: () => Publisher,
     }
 ;
 
 export type Variables = {
     grip: GripContext,
+    gripSig: GripSigContext,
 };
 
 export type Env = {
@@ -134,6 +144,11 @@ export function serveGrip<E extends Env>(config: ServeGripParams<E>): Middleware
             },
         );
         c.set('grip', grip);
+        c.set('gripSig', {
+            isProxied: requestState.grip.isProxied,
+            isSigned: requestState.grip.isSigned,
+            needsSigned: requestState.grip.needsSigned,
+        });
 
         await next();
 
