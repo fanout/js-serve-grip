@@ -7,7 +7,6 @@ import {
     IGripConfig,
     Publisher,
     WebSocketContext,
-    validateSig,
     ConnectionIdMissingException,
     WebSocketDecodeEventException,
 } from '@fanoutio/grip';
@@ -134,34 +133,7 @@ export abstract class ServeGripBase<TRequest, TResponse> extends CallableInstanc
             if (gripSigHeader !== undefined) {
                 debug('grip-sig header exists');
                 const publisher = this.getPublisher();
-                const clients = publisher.clients;
-
-                if (clients.length > 0) {
-                    if (clients.every((client) => client.getVerifyKey?.() != null)) {
-                        needsSigned = true;
-                        // If all proxies have keys, then only consider the request
-                        // signed if at least one of them has signed it
-                        let hasValidSignature = false;
-                        for (const client of clients) {
-                            if (
-                                await validateSig(
-                                    gripSigHeader,
-                                    client.getVerifyKey?.() ?? '',
-                                    client.getVerifyIss?.()
-                                )
-                            ) {
-                                hasValidSignature = true;
-                                break;
-                            }
-                        }
-                        if (hasValidSignature) {
-                            isProxied = true;
-                            isSigned = true;
-                        }
-                    } else {
-                        isProxied = true;
-                    }
-                }
+                ({ isProxied, isSigned, needsSigned } = await publisher.validateGripSig(gripSigHeader));
             }
 
             if (isProxied) {
