@@ -10,10 +10,10 @@ import {
     validateSig,
     ConnectionIdMissingException,
     WebSocketDecodeEventException,
-    encodeBytesToBase64String,
 } from '@fanoutio/grip';
 
 import { IServeGripConfig } from './IServeGripConfig.js';
+import { applyGripVerifyKey } from './gripConfig.js';
 
 import { GripInstructNotAvailableException } from './GripInstructNotAvailableException.js';
 import { GripInstructAlreadyStartedException } from './GripInstructAlreadyStartedException.js';
@@ -54,27 +54,8 @@ export abstract class ServeGripBase<TRequest, TResponse> extends CallableInstanc
             if (grip instanceof Publisher) {
                 // by reference
                 gripProxies = grip;
-            } else if (typeof grip === 'string') {
-                if (gripVerifyKey != null) {
-                    // Add gripVerifyKey to GRIP URL if verify-key doesn't already exist on it
-                    const url = new URL(grip);
-                    if (url.searchParams.get('verify-key') == null) {
-                        const verifyKeyValue = gripVerifyKey instanceof Uint8Array ? 'base64:' + encodeBytesToBase64String(gripVerifyKey) : gripVerifyKey;
-                        url.searchParams.set('verify-key', verifyKeyValue);
-                    }
-                    gripProxies = url.toString();
-                } else {
-                    // copy the GRIP URL directly
-                    gripProxies = grip;
-                }
             } else {
-                gripProxies = (Array.isArray(grip) ? grip : [ grip ]).map(config => {
-                    const gripProxy = {...config};
-                    if (gripProxy.verify_key == null && gripVerifyKey != null) {
-                        gripProxy.verify_key = gripVerifyKey;
-                    }
-                    return gripProxy;
-                });
+                gripProxies = applyGripVerifyKey(grip, gripVerifyKey);
             }
         }
 
