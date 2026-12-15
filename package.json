@@ -47,6 +47,12 @@
       "default": "./build/hono/fastly/index.js"
     }
   },
+  "imports": {
+    "#debug": {
+      "node": "debug",
+      "default": "./build/debug-noop.js"
+    }
+  },
   "files": [
     "build/**/*",
     "types/**/*"
