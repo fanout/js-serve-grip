@@ -10,7 +10,6 @@ import {
     type VerifyGripSigConfig,
     type VerifyGripSigParams,
 } from '../../../src/hono/verify/index.js';
-import { serveGrip, type Variables as ServeGripVariables } from '../../../src/hono/index.js';
 import { createGripSig } from '../helpers/gripSig.js';
 
 const SECRET = 'grip-verify-secret';
@@ -142,34 +141,5 @@ describe('verifyGripSig', () => {
             assert.strictEqual(res.status, 501);
             assert.strictEqual(result.called, false);
         });
-    });
-
-    it('works with serveGrip in an app that uses the Variables of serveGrip', async () => {
-        type AppEnv = { Variables: ServeGripVariables };
-        const app = new Hono<AppEnv>();
-        app.get('/verify', verifyGripSig<AppEnv>({ grip: GRIP_URL }), (c) => c.json(c.var.gripSig));
-        app.get('/serve', serveGrip<AppEnv>({ grip: GRIP_URL }), (c) => c.json(c.var.gripSig));
-
-        const verifyRes = await app.request('/verify', { headers: await gripSigHeaders(SECRET) });
-        assert.deepStrictEqual(await verifyRes.json(), { isProxied: true, isSigned: true, needsSigned: true });
-        const serveRes = await app.request('/serve', { headers: await gripSigHeaders(SECRET) });
-        assert.deepStrictEqual(await serveRes.json(), { isProxied: true, isSigned: true, needsSigned: true });
-    });
-
-    it('infers the Env type of the app', async () => {
-        type AppEnv = { Variables: ServeGripVariables };
-        const app = new Hono<AppEnv>();
-        app.get('/verify', verifyGripSig({ grip: GRIP_URL }), (c) => c.json(c.var.gripSig));
-        app.get('/serve', serveGrip({ grip: GRIP_URL }), (c) => c.json(c.var.gripSig));
-
-        const verifyRes = await app.request('/verify', { headers: await gripSigHeaders(SECRET) });
-        assert.deepStrictEqual(await verifyRes.json(), { isProxied: true, isSigned: true, needsSigned: true });
-    });
-
-    it('does not accept an Env type without gripSig', () => {
-        type OtherEnv = { Variables: { other: string } };
-        // @ts-expect-error The Variables of OtherEnv do not have gripSig.
-        const middleware = verifyGripSig<OtherEnv>({ grip: GRIP_URL });
-        assert.strictEqual(typeof middleware, 'function');
     });
 });

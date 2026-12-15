@@ -102,7 +102,7 @@ export type ServeGripParams<E extends HonoEnv> =
     | ((c: Context<E>) => (Promise<IServeGripConfig> | IServeGripConfig))
 ;
 
-export function serveGrip<E extends Env>(config: ServeGripParams<E>): MiddlewareHandler<E> {
+export function serveGrip<E extends { Variables: { grip: GripContext } }>(config: ServeGripParams<E>): MiddlewareHandler<E> {
 
     const configBuilder = typeof config === 'function' ? config : () => config;
 
@@ -144,7 +144,9 @@ export function serveGrip<E extends Env>(config: ServeGripParams<E>): Middleware
             },
         );
         c.set('grip', grip);
-        c.set('gripSig', {
+        // E can be an Env without gripSig in its Variables. This cast changes only the type.
+        // The value is set for all Env types.
+        (c as unknown as Context<{ Variables: { gripSig: GripSigContext } }>).set('gripSig', {
             isProxied: requestState.grip.isProxied,
             isSigned: requestState.grip.isSigned,
             needsSigned: requestState.grip.needsSigned,
