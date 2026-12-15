@@ -45,6 +45,10 @@
     "./hono/fastly": {
       "types": "./build/hono/fastly/index.d.ts",
       "default": "./build/hono/fastly/index.js"
+    },
+    "./hono/verify": {
+      "types": "./build/hono/verify/index.d.ts",
+      "default": "./build/hono/verify/index.js"
     }
   },
   "imports": {
