@@ -24,7 +24,7 @@ export type GripSigConfig = {
 // - If each GRIP proxy has a verify key, the request is proxied and signed only if
 //   the header is a valid signature for at least one of the proxies.
 // - Otherwise, the request is proxied but not signed.
-// Throws an error if the configuration has no GRIP proxies.
+// Throws an error if the configuration has no grip value.
 // This module does not import Publisher or the WebSocket-over-HTTP code.
 export async function checkGripSig(
     gripSigHeader: string | null | undefined,

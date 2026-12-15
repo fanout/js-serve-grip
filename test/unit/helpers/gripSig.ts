@@ -1,5 +1,5 @@
 // Creates HS256 JWT tokens for tests of the Grip-Sig header.
-// It uses only crypto.subtle.
+// It signs the tokens with crypto.subtle.
 
 const textEncoder = new TextEncoder();
 

@@ -30,7 +30,7 @@ export type VerifyGripSigParams<E extends HonoEnv> =
 ;
 
 // Hono middleware that checks the Grip-Sig header of the request and sets c.var.gripSig.
-// - If the configuration has no GRIP proxies, the response is 500 and the next handler is not called.
+// - If the configuration has no grip value, the response is 500 and the next handler is not called.
 // - If gripProxyRequired is true and the request is not proxied, the response is 501
 //   and the next handler is not called.
 export function verifyGripSig<E extends { Variables: { gripSig: GripSigContext } }>(
