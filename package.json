@@ -98,7 +98,6 @@
     "glob-bin": "^1.1.0",
     "hono": "^5.0.3",
     "rimraf": "^3.0.2",
-    "ts-node": "^10.9.2",
     "typescript": "^7.0.2"
   },
   "dependencies": {
