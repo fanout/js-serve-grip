@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [unreleased]
 
+- Add the `GripInstructError`, `GripInstructNotAvailableError`, and `GripInstructAlreadyStartedError` classes. They extend `Error`, so they have a stack trace and Hono sends them to `onError`. `GripInstructException`, `GripInstructNotAvailableException`, and `GripInstructAlreadyStartedException` are deprecated aliases of these classes.
+- Fix the Hono `serveGrip` middleware: a 304 response with a GRIP instruction now gets status 200 and `Grip-Status: 304`. Before this fix, the status stayed 304.
 - Support Hono 5. The optional peer dependency is now `^4.0.0 || ^5.0.0`.
 - Build against Hono 5 and `@fastly/js-compute` 4.4
 - Update the Hono examples to Hono 5. The Node.js examples use `@hono/node-server` 2, and the Compute examples use `@fastly/hono-fastly-compute` 0.5.0-beta.0 and `@fastly/js-compute` 4.4.

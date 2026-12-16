@@ -5,6 +5,7 @@ import { Hono } from 'hono';
 import { type IGripConfig } from '@fanoutio/grip';
 
 import { serveGrip, type Env, type GripSigContext } from '../../../src/hono/index.js';
+import { GripInstructAlreadyStartedError, GripInstructNotAvailableError } from '../../../src/index.js';
 import { checkGripSig } from '../../../src/gripSig.js';
 import { type IServeGripConfig } from '../../../src/IServeGripConfig.js';
 import { createGripSig, nowSeconds, signHs256 } from '../helpers/gripSig.js';
@@ -91,4 +92,82 @@ describe('Hono serveGrip', () => {
             }
         }
     });
+    describe('startInstruct', () => {
+
+        it('passes GripInstructNotAvailableError itself to onError if the request is not proxied', async () => {
+            const app = new Hono<Env>();
+            let caught: unknown;
+            app.onError((err, c) => {
+                caught = err;
+                return c.text('error', 500);
+            });
+            app.use(serveGrip<Env>({ grip: `${CONTROL_URI}?verify-key=${SECRET}` }));
+            app.get('/', (c) => {
+                c.var.grip.startInstruct();
+                return c.text('OK');
+            });
+            const res = await app.request('/');
+            assert.strictEqual(res.status, 500);
+            assert.ok(caught instanceof GripInstructNotAvailableError);
+            assert.strictEqual(caught.cause, undefined);
+            assert.strictEqual(typeof caught.stack, 'string');
+        });
+
+        it('passes GripInstructAlreadyStartedError itself to onError if called twice', async () => {
+            const app = new Hono<Env>();
+            let caught: unknown;
+            app.onError((err, c) => {
+                caught = err;
+                return c.text('error', 500);
+            });
+            app.use(serveGrip<Env>({ grip: `${CONTROL_URI}?verify-key=${SECRET}` }));
+            app.get('/', (c) => {
+                c.var.grip.startInstruct();
+                c.var.grip.startInstruct();
+                return c.text('OK');
+            });
+            await app.request('/', { headers: { 'Grip-Sig': await createGripSig(SECRET) } });
+            assert.ok(caught instanceof GripInstructAlreadyStartedError);
+            assert.strictEqual(caught.cause, undefined);
+        });
+
+    });
+
+    describe('304 response', () => {
+
+        it('changes the status to 200, keeps the headers of the handler once, and sets Grip-Status', async () => {
+            const app = new Hono<Env>();
+            app.use(serveGrip<Env>({ grip: `${CONTROL_URI}?verify-key=${SECRET}` }));
+            app.get('/', (c) => {
+                const gripInstruct = c.var.grip.startInstruct();
+                gripInstruct.addChannel('test');
+                gripInstruct.setHoldLongPoll();
+                c.header('Set-Cookie', 'a=1');
+                c.header('Set-Cookie', 'b=2', { append: true });
+                c.header('X-Custom', 'custom');
+                c.header('ETag', '"abc"');
+                return c.body(null, 304, { 'Content-Type': 'text/plain' });
+            });
+            const res = await app.request('/', { headers: { 'Grip-Sig': await createGripSig(SECRET) } });
+            assert.strictEqual(res.status, 200);
+            assert.strictEqual(res.headers.get('Grip-Status'), '304');
+            assert.strictEqual(res.headers.get('Grip-Hold'), 'response');
+            assert.ok(res.headers.get('Grip-Channel')?.includes('test'));
+            assert.strictEqual(res.headers.get('X-Custom'), 'custom');
+            assert.strictEqual(res.headers.get('ETag'), '"abc"');
+            assert.strictEqual(res.headers.get('Content-Type'), 'text/plain');
+            assert.deepStrictEqual(res.headers.getSetCookie(), [ 'a=1', 'b=2' ]);
+        });
+
+        it('keeps the status 304 if there is no GRIP instruction', async () => {
+            const app = new Hono<Env>();
+            app.use(serveGrip<Env>({ grip: `${CONTROL_URI}?verify-key=${SECRET}` }));
+            app.get('/', (c) => c.body(null, 304, { 'X-Custom': 'custom' }));
+            const res = await app.request('/', { headers: { 'Grip-Sig': await createGripSig(SECRET) } });
+            assert.strictEqual(res.status, 304);
+            assert.strictEqual(res.headers.get('Grip-Status'), null);
+        });
+
+    });
+
 });

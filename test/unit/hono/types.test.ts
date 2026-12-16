@@ -4,6 +4,13 @@ import assert from 'node:assert';
 import { Hono } from 'hono';
 
 import { serveGrip, type Env, type GripContext } from '../../../src/hono/index.js';
+import {
+    GripInstructError,
+    GripInstructException,
+    GripInstructNotAvailableError,
+    GripInstructNotAvailableException,
+    GripInstructAlreadyStartedException,
+} from '../../../src/index.js';
 import { verifyGripSig } from '../../../src/hono/verify/index.js';
 import { createGripSig } from '../helpers/gripSig.js';
 
@@ -74,4 +81,13 @@ describe('Hono types', () => {
         const middleware = serveGrip<OtherEnv>({ grip: GRIP_URL });
         assert.strictEqual(typeof middleware, 'function');
     });
+    it('the deprecated Exception names work as types and values', () => {
+        const err: GripInstructNotAvailableException = new GripInstructNotAvailableError();
+        const base: GripInstructException = err;
+        const asError: GripInstructError = base;
+        const other: GripInstructAlreadyStartedException | undefined = undefined;
+        assert.ok(asError instanceof GripInstructNotAvailableException);
+        assert.strictEqual(other, undefined);
+    });
+
 });

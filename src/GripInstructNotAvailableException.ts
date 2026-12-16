@@ -1,5 +1,6 @@
-import { GripInstructException } from './GripInstructException.js';
+import { GripInstructNotAvailableError } from './GripInstructNotAvailableError.js';
 
-export class GripInstructNotAvailableException extends GripInstructException {
-    message = 'GripInstruct Not Available';
-}
+/** @deprecated Use GripInstructNotAvailableError. */
+export const GripInstructNotAvailableException = GripInstructNotAvailableError;
+/** @deprecated Use GripInstructNotAvailableError. */
+export type GripInstructNotAvailableException = GripInstructNotAvailableError;
