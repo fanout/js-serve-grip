@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [unreleased]
+## [4.4.0] - 2026-12-16
 
 - Add the `GripInstructError`, `GripInstructNotAvailableError`, and `GripInstructAlreadyStartedError` classes. They extend `Error`, so they have a stack trace and Hono sends them to `onError`. `GripInstructException`, `GripInstructNotAvailableException`, and `GripInstructAlreadyStartedException` are deprecated aliases of these classes. On Hono 4, an app without `onError` now gets a 500 response instead of an error from `app.fetch()`.
 - Fix the Hono `serveGrip` middleware: a 304 response with a GRIP instruction now gets status 200 and `Grip-Status: 304`. Before this fix, the status stayed 304.
