@@ -333,6 +333,8 @@ context `c`). These provide access to the following:
 | `req.grip.wsContext`       | `c.var.grip.wsContext`       | If the current request has been made through WebSocket-Over-HTTP, then a `WebSocketContext` object for the current request. See `@fanoutio/grip` for details on `WebSocketContext`. |
 | `res.grip.startInstruct()` | `c.var.grip.startInstruct()` | Returns an instance of `GripInstruct`, which can be used to issue instructions to the GRIP proxy to hold connections. See `@fanoutio/grip` for details on `GripInstruct`.           |
 
+`startInstruct()` throws `GripInstructNotAvailableError` when the request is not proxied or is a WebSocket-over-HTTP request. It throws `GripInstructAlreadyStartedError` when it is called a second time. Both classes extend `GripInstructError`, which extends `Error`.
+
 To publish messages, obtain a `Publisher`. Use it to publish messages using the endpoints and prefix specified when the middleware was initialized.
 
 | Express, Koa, etc.                   | Hono                        | Description                                                                                                                                                                                |

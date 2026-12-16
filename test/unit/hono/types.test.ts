@@ -74,4 +74,5 @@ describe('Hono types', () => {
         const middleware = serveGrip<OtherEnv>({ grip: GRIP_URL });
         assert.strictEqual(typeof middleware, 'function');
     });
+
 });

@@ -1,5 +1,6 @@
-import { GripInstructException } from './GripInstructException.js';
+import { GripInstructAlreadyStartedError } from './GripInstructAlreadyStartedError.js';
 
-export class GripInstructAlreadyStartedException extends GripInstructException {
-    message = 'GripInstruct Already Started';
-}
+/** @deprecated Use GripInstructAlreadyStartedError. */
+export const GripInstructAlreadyStartedException = GripInstructAlreadyStartedError;
+/** @deprecated Use GripInstructAlreadyStartedError. */
+export type GripInstructAlreadyStartedException = GripInstructAlreadyStartedError;

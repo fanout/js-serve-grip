@@ -14,8 +14,8 @@ import {
 import { IServeGripConfig } from './IServeGripConfig.js';
 import { applyGripVerifyKey } from './gripConfig.js';
 
-import { GripInstructNotAvailableException } from './GripInstructNotAvailableException.js';
-import { GripInstructAlreadyStartedException } from './GripInstructAlreadyStartedException.js';
+import { GripInstructNotAvailableError } from './GripInstructNotAvailableError.js';
+import { GripInstructAlreadyStartedError } from './GripInstructAlreadyStartedError.js';
 
 import type { IRequestGrip } from "./IRequestGrip.js";
 import type { IResponseGrip } from "./IResponseGrip.js";
@@ -204,14 +204,14 @@ export abstract class ServeGripBase<TRequest, TResponse> extends CallableInstanc
                         if (wsContext == null && isProxied) {
                             if (gripInstruct != null) {
                                 debug('ERROR - GripInstruct is already started');
-                                throw new GripInstructAlreadyStartedException();
+                                throw new GripInstructAlreadyStartedError();
                             }
                             debug('Creating GripInstruct');
                             gripInstruct = new GripInstruct();
                             return gripInstruct;
                         } else {
                             debug('ERROR - GripInstruct is not available');
-                            throw new GripInstructNotAvailableException();
+                            throw new GripInstructNotAvailableError();
                         }
                     } finally {
                         debug('startInstruct - end');

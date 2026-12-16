@@ -182,7 +182,8 @@ export function serveGrip<E extends { Variables: { grip: GripContext } }>(config
                     // Switch to code 200 and use Grip-Status
                     // to specify intended status.
                     debug("Using gripInstruct setStatus header to handle 304");
-                    c.status(200);
+                    // Pass the headers here: the c.res setter does not copy content-type.
+                    c.res = new Response(c.res.body, { status: 200, headers: c.res.headers });
                     gripInstruct.setStatus(304);
                 }
 
