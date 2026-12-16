@@ -49,4 +49,22 @@ describe('GripInstruct errors', () => {
         assert.strictEqual(GripInstructException, GripInstructError);
     });
 
+    it('the deprecated Exception names work as types and values', () => {
+        const err: GripInstructNotAvailableException = new GripInstructNotAvailableError();
+        const base: GripInstructException = err;
+        const asError: GripInstructError = base;
+        assert.ok(asError instanceof GripInstructNotAvailableException);
+    });
+
+    it('a class can extend the deprecated GripInstructException and set message', () => {
+        class MyEx extends GripInstructException {
+            message = 'custom';
+        }
+        const ex = new MyEx();
+        assert.strictEqual(ex.message, 'custom');
+        assert.ok(ex instanceof Error);
+        assert.ok(ex instanceof GripInstructException);
+        assert.ok(ex instanceof GripInstructError);
+    });
+
 });
