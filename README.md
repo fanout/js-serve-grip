@@ -438,7 +438,7 @@ The first parameter is the value of the `Grip-Sig` header, or `null` or `undefin
 the header. The second parameter has the `grip` and `gripVerifyKey` options. The function returns a promise that
 resolves to an object with the same fields as `c.var.gripSig`. If the configuration has no `grip` value, or if it is not
 valid, the function throws an error. The function also throws an error if the GRIP URL or the verify key is not valid.
-A configuration object must be a plain object that has a `control_uri` string.
+A configuration object must have a `control_uri` string.
 
 ### Examples
 

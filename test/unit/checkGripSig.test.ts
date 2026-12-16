@@ -232,6 +232,14 @@ describe('checkGripSig', () => {
             );
         });
 
+        it('accepts a class instance that has a control_uri string', async () => {
+            class Config {
+                control_uri = CONTROL_URI;
+                verify_key = SECRET;
+            }
+            assert.deepStrictEqual(await checkGripSig(await createGripSig(SECRET), { grip: new Config() }), SIGNED);
+        });
+
         it('returns all false for an empty array', async () => {
             assert.deepStrictEqual(await checkGripSig(await createGripSig(SECRET), { grip: [] }), NOT_PROXIED);
         });

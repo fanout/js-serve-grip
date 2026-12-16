@@ -23,12 +23,10 @@ function isGripConfigObject(value: unknown): value is IGripConfig {
     if (typeof value !== 'object' || value == null || Array.isArray(value)) {
         return false;
     }
-    const prototype = Object.getPrototypeOf(value);
-    return (prototype === Object.prototype || prototype === null) &&
-        typeof (value as { control_uri?: unknown }).control_uri === 'string';
+    return typeof (value as { control_uri?: unknown }).control_uri === 'string';
 }
 
-// A string is a GRIP URL. An object, or each entry of an array, must be a plain object
+// A string is a GRIP URL. An object, or each entry of an array, must be an object
 // that has a control_uri string.
 function assertValidGrip(grip: unknown): void {
     if (typeof grip === 'string') {
