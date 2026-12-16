@@ -11,7 +11,7 @@
   "license": "MIT",
   "dependencies": {
     "@fanoutio/serve-grip": "file:../../",
-    "@hono/node-server": "^1.19.3",
-    "hono": "^4.11.9"
+    "@hono/node-server": "^2.1.12",
+    "hono": "^5.0.3"
   }
 }
