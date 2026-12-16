@@ -245,6 +245,17 @@ describe('checkGripSig', () => {
             await assert.rejects(checkGripSig(await createGripSig(SECRET), { grip: 'not-a-url' }));
         });
 
+        it('uses a verify_key that comes from a getter', async () => {
+            class Config {
+                control_uri = CONTROL_URI;
+                get verify_key() {
+                    return SECRET;
+                }
+            }
+            assert.deepStrictEqual(await checkGripSig('garbage', { grip: new Config() }), NOT_VALID);
+            assert.deepStrictEqual(await checkGripSig(await createGripSig(SECRET), { grip: new Config() }), SIGNED);
+        });
+
         it('returns all false for an empty array', async () => {
             assert.deepStrictEqual(await checkGripSig(await createGripSig(SECRET), { grip: [] }), NOT_PROXIED);
         });
