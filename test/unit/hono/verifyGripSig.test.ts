@@ -113,6 +113,13 @@ describe('verifyGripSig', () => {
                 });
             }
         }
+
+        it('returns 500 for a GRIP URL that is not valid, also if the request has no Grip-Sig header', async () => {
+            const { app, result } = createApp({ grip: 'not-a-url' });
+            const res = await app.request('/');
+            assert.strictEqual(res.status, 500);
+            assert.strictEqual(result.called, false);
+        });
     });
 
     describe('no configuration', () => {

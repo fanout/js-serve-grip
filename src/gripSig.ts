@@ -58,6 +58,7 @@ export async function checkGripSig(
     assertValidGrip(grip);
 
     const gripProxies = applyGripVerifyKey(grip, gripVerifyKey);
+    const gripConfigs = typeof gripProxies === 'string' ? [ parseGripUri(gripProxies) ] : gripProxies;
 
     if (gripSigHeader == null) {
         return {
@@ -66,8 +67,6 @@ export async function checkGripSig(
             needsSigned: false,
         };
     }
-
-    const gripConfigs = typeof gripProxies === 'string' ? [ parseGripUri(gripProxies) ] : gripProxies;
 
     // A GRIP proxy that has no verify components is a verifier with no verify key.
     const verifiers = gripConfigs.map((gripConfig) => getVerifyComponents(gripConfig) ?? {});
