@@ -201,4 +201,40 @@ describe('checkGripSig', () => {
             await assert.rejects(checkGripSig(header, { gripVerifyKey: SECRET }), { message: 'No Grip configuration provided.' });
         });
     });
+    describe('invalid configuration', () => {
+        const URL_WITH_KEY = `${CONTROL_URI}?verify-key=${SECRET}`;
+
+        it('throws for an array that has a string entry', async () => {
+            await assert.rejects(
+                checkGripSig('garbage', { grip: [ URL_WITH_KEY ] as unknown as IGripConfig[] }),
+                { message: 'Invalid Grip configuration.' },
+            );
+        });
+
+        it('throws for an object that has no control_uri', async () => {
+            await assert.rejects(
+                checkGripSig('garbage', { grip: { verify_key: SECRET } as unknown as IGripConfig }),
+                { message: 'Invalid Grip configuration.' },
+            );
+        });
+
+        it('throws for a Publisher-like object', async () => {
+            await assert.rejects(
+                checkGripSig('garbage', { grip: { clients: [] } as unknown as IGripConfig }),
+                { message: 'Invalid Grip configuration.' },
+            );
+        });
+
+        it('throws if the header is not present', async () => {
+            await assert.rejects(
+                checkGripSig(undefined, { grip: [ URL_WITH_KEY ] as unknown as IGripConfig[] }),
+                { message: 'Invalid Grip configuration.' },
+            );
+        });
+
+        it('returns all false for an empty array', async () => {
+            assert.deepStrictEqual(await checkGripSig(await createGripSig(SECRET), { grip: [] }), NOT_PROXIED);
+        });
+    });
+
 });
