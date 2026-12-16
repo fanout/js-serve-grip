@@ -237,7 +237,7 @@ const serveGripMiddleware = new ServeGrip({
         control_iss: '<issuer>',                  // (opt.) iss needed for publishing, if required by Pushpin
         key: '<publish-key>',                     // (opt.) key needed for publishing, if required by Pushpin
     },
-    isGripProxyRequired: true,
+    gripProxyRequired: true,
 });
 ```
 
@@ -251,7 +251,7 @@ const serveGripMiddleware = new ServeGrip({
         verify_iss: 'fastly:<service-id>',     // Fastly issuer used for validating Grip-Sig
         verify_key: '<verify-key>',            // Fastly public key used for validating Grip-Sig
     },
-    isGripProxyRequired: true,
+    gripProxyRequired: true,
 });
 ```
 
@@ -268,7 +268,7 @@ import { ServeGrip } from '@fanoutio/serve-grip/node';
 const serveGripMiddleware = new ServeGrip({
     grip: process.env.GRIP_URL,
     gripVerifyKey: process.env.GRIP_VERIFY_KEY,
-    isGripProxyRequired: true,
+    gripProxyRequired: true,
 });
 ```
 
@@ -356,8 +356,9 @@ hold connections, or use WebSocket-over-HTTP. For these routes, you can check on
 Import the `verifyGripSig` function from `@fanoutio/serve-grip/hono/verify`. This middleware checks the `Grip-Sig`
 header and sets `c.var.gripSig`. It does not set `c.var.grip`.
 
-Use `verifyGripSig` when a route only checks the `Grip-Sig` header. `verifyGripSig` does not load the `Publisher`,
-the WebSocket-over-HTTP code, or the `debug` package. On Fastly Compute, each byte of JavaScript makes the
+Use `verifyGripSig` when a route only checks the `Grip-Sig` header. `verifyGripSig` imports only the code that checks the
+`Grip-Sig` header. This enables your application to import a smaller subset of the package, when `Publisher` and
+WebSocket-over-HTTP functionality are not needed. On Fastly Compute, each byte of JavaScript makes the
 WebAssembly module larger. Because of this, an application that uses only `verifyGripSig` is much smaller than an application
 that uses `serveGrip`.
 
@@ -411,7 +412,8 @@ If your application uses `serveGrip` on some routes and `verifyGripSig` on other
 | `isSigned`    | `true` if the request has a valid `Grip-Sig` signature.                                                          |
 | `needsSigned` | `true` if the request has a `Grip-Sig` header and each GRIP proxy in the configuration has a verify key.         |
 
-If the request has no `Grip-Sig` header, all fields are `false`.
+If the request has no `Grip-Sig` header, all fields are `false`. If a GRIP proxy in the configuration has no verify key,
+a request that has a `Grip-Sig` header is proxied but not signed. If `grip` is an empty array, all fields are `false`.
 
 > [!NOTE]
 > On a route that does not use `serveGrip` or `verifyGripSig`, `c.var.gripSig` is `undefined`.
@@ -436,8 +438,9 @@ if (gripSig.isSigned) {
 
 The first parameter is the value of the `Grip-Sig` header, or `null` or `undefined` if the request does not have
 the header. The second parameter has the `grip` and `gripVerifyKey` options. The function returns a promise that
-resolves to an object with the same fields as `c.var.gripSig`. If the configuration has no `grip` value, the
-function throws an error.
+resolves to an object with the same fields as `c.var.gripSig`. If the configuration has no `grip` value, or if it is not
+valid, the function throws an error. The function also throws an error if the GRIP URL or the verify key is not valid.
+A configuration object must have a `control_uri` string.
 
 ### Examples
 

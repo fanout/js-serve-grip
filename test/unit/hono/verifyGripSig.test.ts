@@ -97,6 +97,24 @@ describe('verifyGripSig', () => {
         });
     });
 
+    describe('invalid configuration', () => {
+        const invalidConfigs: [ string, VerifyGripSigConfig['grip'] ][] = [
+            [ 'an array that has a string entry', [ GRIP_URL ] as unknown as VerifyGripSigConfig['grip'] ],
+            [ 'an object that has no control_uri', { verify_key: SECRET } as unknown as VerifyGripSigConfig['grip'] ],
+            [ 'a Publisher-like object', { clients: [] } as unknown as VerifyGripSigConfig['grip'] ],
+        ];
+        for (const [ name, grip ] of invalidConfigs) {
+            for (const gripProxyRequired of [ false, true ]) {
+                it(`returns 500 and does not call the handler for ${name} (gripProxyRequired ${gripProxyRequired})`, async () => {
+                    const { app, result } = createApp({ grip, gripProxyRequired });
+                    const res = await app.request('/', { headers: { 'Grip-Sig': 'garbage' } });
+                    assert.strictEqual(res.status, 500);
+                    assert.strictEqual(result.called, false);
+                });
+            }
+        }
+    });
+
     describe('no configuration', () => {
         it('returns 500 and does not call the handler', async () => {
             const { app, result } = createApp({});

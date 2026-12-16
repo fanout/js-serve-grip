@@ -19,12 +19,32 @@ export type GripSigConfig = {
     gripVerifyKey?: string | Uint8Array;
 };
 
+function isGripConfigObject(value: unknown): value is IGripConfig {
+    if (typeof value !== 'object' || value == null || Array.isArray(value)) {
+        return false;
+    }
+    return typeof (value as { control_uri?: unknown }).control_uri === 'string';
+}
+
+// A string is a GRIP URL. An object, or each entry of an array, must be an object
+// that has a control_uri string.
+function assertValidGrip(grip: unknown): void {
+    if (typeof grip === 'string') {
+        return;
+    }
+    if (!(Array.isArray(grip) ? grip : [ grip ]).every(isGripConfigObject)) {
+        throw new Error('Invalid Grip configuration.');
+    }
+}
+
 // Checks the Grip-Sig header of a request against the GRIP configuration.
-// - If the header is not present, all values are false.
+// - If the header is not present, or grip is an empty array, all values are false.
 // - If each GRIP proxy has a verify key, the request is proxied and signed only if
 //   the header is a valid signature for at least one of the proxies.
-// - Otherwise, the request is proxied but not signed.
-// Throws an error if the configuration has no grip value.
+// - If a GRIP proxy has no verify key, any request that has a Grip-Sig header is
+//   proxied but not signed.
+// Throws an error if the configuration has no grip value, if a configuration object is not valid,
+// or if the GRIP URL or the verify key is not valid.
 // This module does not import Publisher or the WebSocket-over-HTTP code.
 export async function checkGripSig(
     gripSigHeader: string | null | undefined,
@@ -34,6 +54,8 @@ export async function checkGripSig(
     if (grip == null) {
         throw new Error('No Grip configuration provided.');
     }
+
+    assertValidGrip(grip);
 
     const gripProxies = applyGripVerifyKey(grip, gripVerifyKey);
 
