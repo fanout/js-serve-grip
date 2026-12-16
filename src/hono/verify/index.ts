@@ -8,7 +8,8 @@ import {
 } from '../../gripSig.js';
 
 // This module imports only the code that checks the Grip-Sig header.
-// It does not import Publisher, the WebSocket-over-HTTP code, or the debug package.
+// It does not import Publisher, the WebSocket-over-HTTP code, or the debug package,
+// so a bundler (for example the Fastly Compute build) leaves them out.
 
 export type { GripSigContext };
 
