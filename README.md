@@ -355,8 +355,8 @@ Import the `verifyGripSig` function from `@fanoutio/serve-grip/hono/verify`. Thi
 header and sets `c.var.gripSig`. It does not set `c.var.grip`.
 
 Use `verifyGripSig` when a route only checks the `Grip-Sig` header. `verifyGripSig` imports only the code that checks the
-`Grip-Sig` header. A bundler, for example the Fastly Compute build, leaves out the `Publisher`, the WebSocket-over-HTTP code,
-and the `debug` package. On Fastly Compute, each byte of JavaScript makes the
+`Grip-Sig` header. This enables your application to import a smaller subset of the package, when `Publisher` and
+WebSocket-over-HTTP functionality are not needed. On Fastly Compute, each byte of JavaScript makes the
 WebAssembly module larger. Because of this, an application that uses only `verifyGripSig` is much smaller than an application
 that uses `serveGrip`.
 
