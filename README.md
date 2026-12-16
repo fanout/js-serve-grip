@@ -101,7 +101,10 @@ Specifying the configuration object for `serveGrip` can be done in a callback. T
 as Fastly Compute, where configuration may not be available until request processing.  
 
 Additionally, import the `Env` type and use it when instantiating `Hono`. This enables type
-checking for the `c.var.grip` context variable.
+checking for the `c.var.grip` and `c.var.gripSig` context variables.
+
+If a route only needs to check the `Grip-Sig` header, use the smaller `verifyGripSig` middleware instead.
+See [Checking only the Grip-Sig header](#checking-only-the-grip-sig-header).
 
 Example:
 ```typescript
@@ -116,7 +119,7 @@ app.use(serveGripMiddleware);
 
 app.use( '/path', async (c) => {
 
-    if (c.var.grip.isProxied) {
+    if (c.var.gripSig.isProxied) {
         const gripInstruct = c.var.grip.startInstruct();
         gripInstruct.addChannel(CHANNEL_NAME);
         gripInstruct.setHoldStream();
@@ -234,7 +237,7 @@ const serveGripMiddleware = new ServeGrip({
         control_iss: '<issuer>',                  // (opt.) iss needed for publishing, if required by Pushpin
         key: '<publish-key>',                     // (opt.) key needed for publishing, if required by Pushpin
     },
-    isGripProxyRequired: true,
+    gripProxyRequired: true,
 });
 ```
 
@@ -248,7 +251,7 @@ const serveGripMiddleware = new ServeGrip({
         verify_iss: 'fastly:<service-id>',     // Fastly issuer used for validating Grip-Sig
         verify_key: '<verify-key>',            // Fastly public key used for validating Grip-Sig
     },
-    isGripProxyRequired: true,
+    gripProxyRequired: true,
 });
 ```
 
@@ -265,7 +268,7 @@ import { ServeGrip } from '@fanoutio/serve-grip/node';
 const serveGripMiddleware = new ServeGrip({
     grip: process.env.GRIP_URL,
     gripVerifyKey: process.env.GRIP_VERIFY_KEY,
-    isGripProxyRequired: true,
+    gripProxyRequired: true,
 });
 ```
 
@@ -325,8 +328,8 @@ context `c`). These provide access to the following:
 
 | Express, Koa, etc.         | Hono                         | Description                                                                                                                                                                         |
 |----------------------------|------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `req.grip.isProxied`       | `c.var.grip.isProxied`       | A boolean value indicating whether the current request has been called via a GRIP proxy.                                                                                            |
-| `req.grip.isSigned`        | `c.var.grip.isSigned`        | A boolean value indicating whether the current request is a signed request called via a GRIP proxy.                                                                                 |
+| `req.grip.isProxied`       | `c.var.gripSig.isProxied`    | A boolean value indicating whether the current request has been called via a GRIP proxy.                                                                                            |
+| `req.grip.isSigned`        | `c.var.gripSig.isSigned`     | A boolean value indicating whether the current request is a signed request called via a GRIP proxy.                                                                                 |
 | `req.grip.wsContext`       | `c.var.grip.wsContext`       | If the current request has been made through WebSocket-Over-HTTP, then a `WebSocketContext` object for the current request. See `@fanoutio/grip` for details on `WebSocketContext`. |
 | `res.grip.startInstruct()` | `c.var.grip.startInstruct()` | Returns an instance of `GripInstruct`, which can be used to issue instructions to the GRIP proxy to hold connections. See `@fanoutio/grip` for details on `GripInstruct`.           |
 
@@ -335,6 +338,107 @@ To publish messages, obtain a `Publisher`. Use it to publish messages using the 
 | Express, Koa, etc.                   | Hono                        | Description                                                                                                                                                                                |
 |--------------------------------------|-----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `serveGripMiddleware.getPublisher()` | `c.var.grip.getPublisher()` | Returns an instance of `Publisher`, which can be used to publish messages to the provided publishing endpoints using the provided prefix. See `@fanoutio/grip` for details on `Publisher`. |
+
+> [!NOTE]
+> In Hono, `c.var.grip.isProxied`, `c.var.grip.isSigned`, and `c.var.grip.needsSigned` are deprecated.
+> Use `c.var.gripSig.isProxied`, `c.var.gripSig.isSigned`, and `c.var.gripSig.needsSigned` instead.
+> They have the same values.
+
+### Checking only the Grip-Sig header
+
+Some routes only need to know if a request comes through a GRIP proxy. These routes do not publish messages,
+hold connections, or use WebSocket-over-HTTP. For these routes, you can check only the `Grip-Sig` header.
+
+#### The `verifyGripSig` middleware (Hono)
+
+Import the `verifyGripSig` function from `@fanoutio/serve-grip/hono/verify`. This middleware checks the `Grip-Sig`
+header and sets `c.var.gripSig`. It does not set `c.var.grip`.
+
+Use `verifyGripSig` when a route only checks the `Grip-Sig` header. `verifyGripSig` imports only the code that checks the
+`Grip-Sig` header. This enables your application to import a smaller subset of the package, when `Publisher` and
+WebSocket-over-HTTP functionality are not needed. On Fastly Compute, each byte of JavaScript makes the
+WebAssembly module larger. Because of this, an application that uses only `verifyGripSig` is much smaller than an application
+that uses `serveGrip`.
+
+Example:
+```typescript
+import { Hono } from 'hono';
+import { verifyGripSig, type Env } from '@fanoutio/serve-grip/hono/verify';
+
+const app = new Hono<Env>();
+
+const verifyGripSigMiddleware = verifyGripSig(async () => {
+    const gripUrl = await loadGripUrl();
+    return {
+        grip: gripUrl,
+    };
+});
+
+app.get('/status', verifyGripSigMiddleware, (c) => {
+    if (!c.var.gripSig.isSigned) {
+        return c.text('Forbidden\n', 403);
+    }
+    return c.text('OK\n');
+});
+```
+
+Give the configuration to `verifyGripSig` in the same forms as to `serveGrip`: an object, a promise that resolves
+to an object, or a callback that returns an object or a promise. The object has these options:
+
+| Key                 | Value                                                                                                                                        |
+|---------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
+| `grip`              | A GRIP URI, a configuration object, or an array of configuration objects. You cannot use a `Publisher` object. See [Configuration](#configuration). |
+| `gripVerifyKey`     | (optional) A string or Uint8Array. This is the same as the `gripVerifyKey` option of `serveGrip`.                                            |
+| `gripProxyRequired` | (optional) A boolean value. If it is `true` and the request does not come through a GRIP proxy, the response is `501 Not Implemented`. Defaults to `false`. |
+
+If the configuration has no `grip` value, the response is `500 Internal Server Error`. When `verifyGripSig` sends an
+error response, it does not call the next handler.
+
+Use one of the two middlewares on a route. Do not use both `serveGrip` and `verifyGripSig` on the same route.
+`serveGrip` also sets `c.var.gripSig`.
+
+If your application uses `serveGrip` on some routes and `verifyGripSig` on other routes, use the `Env` type from
+`@fanoutio/serve-grip/hono`. This type includes both `c.var.grip` and `c.var.gripSig`.
+
+#### The `c.var.gripSig` context variable (Hono)
+
+`serveGrip` and `verifyGripSig` set `c.var.gripSig` to an object with these fields:
+
+| Field         | Description                                                                                                      |
+|---------------|------------------------------------------------------------------------------------------------------------------|
+| `isProxied`   | `true` if the request comes through a GRIP proxy.                                                                |
+| `isSigned`    | `true` if the request has a valid `Grip-Sig` signature.                                                          |
+| `needsSigned` | `true` if the request has a `Grip-Sig` header and each GRIP proxy in the configuration has a verify key.         |
+
+If the request has no `Grip-Sig` header, all fields are `false`. If a GRIP proxy in the configuration has no verify key,
+a request that has a `Grip-Sig` header is proxied but not signed. If `grip` is an empty array, all fields are `false`.
+
+> [!NOTE]
+> On a route that does not use `serveGrip` or `verifyGripSig`, `c.var.gripSig` is `undefined`.
+> The `Env` type does not show this.
+
+#### The `checkGripSig` function
+
+To check the `Grip-Sig` header without a middleware, import the `checkGripSig` function from `@fanoutio/serve-grip`.
+You can use it with all frameworks.
+
+```typescript
+import { checkGripSig } from '@fanoutio/serve-grip';
+
+const gripSig = await checkGripSig(request.headers.get('Grip-Sig'), {
+    grip: process.env.GRIP_URL,
+    gripVerifyKey: process.env.GRIP_VERIFY_KEY,
+});
+if (gripSig.isSigned) {
+    // The request comes through a GRIP proxy and has a valid signature.
+}
+```
+
+The first parameter is the value of the `Grip-Sig` header, or `null` or `undefined` if the request does not have
+the header. The second parameter has the `grip` and `gripVerifyKey` options. The function returns a promise that
+resolves to an object with the same fields as `c.var.gripSig`. If the configuration has no `grip` value, or if it is not
+valid, the function throws an error. The function also throws an error if the GRIP URL or the verify key is not valid.
+A configuration object must have a `control_uri` string.
 
 ### Examples
 

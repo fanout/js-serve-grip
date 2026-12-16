@@ -4,5 +4,6 @@ export * from './GripInstructNotAvailableException.js';
 export * from './IRequestGrip.js';
 export * from './IResponseGrip.js';
 export * from './IServeGripConfig.js';
+export * from './gripSig.js';
 export * from './ServeGripBase.js';
 export * from './types.js';

@@ -16,6 +16,7 @@
   ],
   "main": "./build/index.js",
   "types": "./build/index.d.ts",
+  "sideEffects": false,
   "exports": {
     ".": {
       "node": {
@@ -44,6 +45,16 @@
     "./hono/fastly": {
       "types": "./build/hono/fastly/index.d.ts",
       "default": "./build/hono/fastly/index.js"
+    },
+    "./hono/verify": {
+      "types": "./build/hono/verify/index.d.ts",
+      "default": "./build/hono/verify/index.js"
+    }
+  },
+  "imports": {
+    "#debug": {
+      "node": "debug",
+      "default": "./build/debug-noop.js"
     }
   },
   "files": [
@@ -58,7 +69,8 @@
     "build-package:compile": "tsc --build tsconfig.build.json",
     "coverage": "c8 npm test",
     "test": "npm run test:unit",
-    "test:unit": "glob -c \"node --loader ts-node/esm --no-warnings=ExperimentalWarning --test\" \"./test/**/*.test.ts\""
+    "test:unit": "npm run test:unit:compile && glob -c \"node --enable-source-maps --test\" \"./build-test/test/**/*.test.js\"",
+    "test:unit:compile": "rimraf build-test && tsc -p tsconfig.test.json"
   },
   "repository": {
     "type": "git",
@@ -86,11 +98,10 @@
     "glob-bin": "^1.1.0",
     "hono": "^5.0.3",
     "rimraf": "^3.0.2",
-    "ts-node": "^10.9.2",
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "@fanoutio/grip": "^4.3.0",
+    "@fanoutio/grip": "^4.5.0",
     "callable-instance": "^2.0.0",
     "debug": "^4.3.4"
   },

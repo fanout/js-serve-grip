@@ -7,13 +7,12 @@ import {
     IGripConfig,
     Publisher,
     WebSocketContext,
-    validateSig,
     ConnectionIdMissingException,
     WebSocketDecodeEventException,
-    encodeBytesToBase64String,
 } from '@fanoutio/grip';
 
 import { IServeGripConfig } from './IServeGripConfig.js';
+import { applyGripVerifyKey } from './gripConfig.js';
 
 import { GripInstructNotAvailableException } from './GripInstructNotAvailableException.js';
 import { GripInstructAlreadyStartedException } from './GripInstructAlreadyStartedException.js';
@@ -54,27 +53,8 @@ export abstract class ServeGripBase<TRequest, TResponse> extends CallableInstanc
             if (grip instanceof Publisher) {
                 // by reference
                 gripProxies = grip;
-            } else if (typeof grip === 'string') {
-                if (gripVerifyKey != null) {
-                    // Add gripVerifyKey to GRIP URL if verify-key doesn't already exist on it
-                    const url = new URL(grip);
-                    if (url.searchParams.get('verify-key') == null) {
-                        const verifyKeyValue = gripVerifyKey instanceof Uint8Array ? 'base64:' + encodeBytesToBase64String(gripVerifyKey) : gripVerifyKey;
-                        url.searchParams.set('verify-key', verifyKeyValue);
-                    }
-                    gripProxies = url.toString();
-                } else {
-                    // copy the GRIP URL directly
-                    gripProxies = grip;
-                }
             } else {
-                gripProxies = (Array.isArray(grip) ? grip : [ grip ]).map(config => {
-                    const gripProxy = {...config};
-                    if (gripProxy.verify_key == null && gripVerifyKey != null) {
-                        gripProxy.verify_key = gripVerifyKey;
-                    }
-                    return gripProxy;
-                });
+                gripProxies = applyGripVerifyKey(grip, gripVerifyKey);
             }
         }
 
@@ -153,34 +133,7 @@ export abstract class ServeGripBase<TRequest, TResponse> extends CallableInstanc
             if (gripSigHeader !== undefined) {
                 debug('grip-sig header exists');
                 const publisher = this.getPublisher();
-                const clients = publisher.clients;
-
-                if (clients.length > 0) {
-                    if (clients.every((client) => client.getVerifyKey?.() != null)) {
-                        needsSigned = true;
-                        // If all proxies have keys, then only consider the request
-                        // signed if at least one of them has signed it
-                        let hasValidSignature = false;
-                        for (const client of clients) {
-                            if (
-                                await validateSig(
-                                    gripSigHeader,
-                                    client.getVerifyKey?.() ?? '',
-                                    client.getVerifyIss?.()
-                                )
-                            ) {
-                                hasValidSignature = true;
-                                break;
-                            }
-                        }
-                        if (hasValidSignature) {
-                            isProxied = true;
-                            isSigned = true;
-                        }
-                    } else {
-                        isProxied = true;
-                    }
-                }
+                ({ isProxied, isSigned, needsSigned } = await publisher.validateGripSig(gripSigHeader));
             }
 
             if (isProxied) {

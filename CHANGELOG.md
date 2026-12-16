@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Build against Hono 5 and `@fastly/js-compute` 4.4
 - Update the Hono examples to Hono 5. The Node.js examples use `@hono/node-server` 2, and the Compute examples use `@fastly/hono-fastly-compute` 0.5 and `@fastly/js-compute` 4.4.
 - Fix a type error for `gripVerifyKey` in the Hono Compute examples
+- Add the `verifyGripSig` Hono middleware at `@fanoutio/serve-grip/hono/verify`. It checks only the `Grip-Sig` header and sets `c.var.gripSig`. It imports only the code that checks the header. A bundler leaves out the `Publisher` and the WebSocket-over-HTTP code, so it is much smaller on Fastly Compute.
+- Add the `checkGripSig` function. It checks the value of a `Grip-Sig` header against a GRIP configuration.
+- The Hono `serveGrip` middleware also sets `c.var.gripSig`.
+- Deprecate `isProxied`, `isSigned`, and `needsSigned` on the Hono `c.var.grip`. Use `c.var.gripSig` instead. `req.grip` in the Node.js middleware does not change.
+- Use `Publisher.validateGripSig` from `@fanoutio/grip` to check the `Grip-Sig` header in `serveGrip`
+- Set `"sideEffects": false` in `package.json`
+- Use a no-op `debug` outside Node.js, through the `#debug` import
+- Compile the unit tests with `tsc` and run them with `node --test`
 
 ## [4.3.0] - 2026-11-08
 

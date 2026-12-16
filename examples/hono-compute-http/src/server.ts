@@ -29,10 +29,10 @@ app.get('/api/*', fanoutSelfHandoffMiddleware());
 
 app.get('/api/stream', async (c) => {
 
-    if (!c.var.grip.isProxied) {
+    if (!c.var.gripSig.isProxied) {
         return c.text('[not proxied]\n', 400);
     }
-    if (c.var.grip.needsSigned && !c.var.grip.isSigned) {
+    if (c.var.gripSig.needsSigned && !c.var.gripSig.isSigned) {
         return c.text('[not signed]\n', 400);
     }
 

@@ -14,18 +14,28 @@ import debug from '../debug.js';
 import type { IResponseGrip } from '../IResponseGrip.js';
 import type { IRequestGrip } from '../IRequestGrip.js';
 import type { IServeGripConfig } from '../IServeGripConfig.js';
+import type { GripSigContext } from '../gripSig.js';
 import { type OnAfterSetupParams, ServeGripBase } from '../ServeGripBase.js';
 
+export type { GripSigContext };
+
 export type GripContext =
-    & IRequestGrip
+    & Omit<IRequestGrip, 'isProxied' | 'isSigned' | 'needsSigned'>
     & IResponseGrip
     & {
+        /** @deprecated Use `c.var.gripSig.isProxied`. */
+        isProxied: boolean,
+        /** @deprecated Use `c.var.gripSig.isSigned`. */
+        isSigned: boolean,
+        /** @deprecated Use `c.var.gripSig.needsSigned`. */
+        needsSigned: boolean,
         getPublisher: () => Publisher,
     }
 ;
 
 export type Variables = {
     grip: GripContext,
+    gripSig: GripSigContext,
 };
 
 export type Env = {
@@ -92,7 +102,7 @@ export type ServeGripParams<E extends HonoEnv> =
     | ((c: Context<E>) => (Promise<IServeGripConfig> | IServeGripConfig))
 ;
 
-export function serveGrip<E extends Env>(config: ServeGripParams<E>): MiddlewareHandler<E> {
+export function serveGrip<E extends { Variables: { grip: GripContext } }>(config: ServeGripParams<E>): MiddlewareHandler<E> {
 
     const configBuilder = typeof config === 'function' ? config : () => config;
 
@@ -134,6 +144,13 @@ export function serveGrip<E extends Env>(config: ServeGripParams<E>): Middleware
             },
         );
         c.set('grip', grip);
+        // E can be an Env without gripSig in its Variables. This cast changes only the type.
+        // The value is set for all Env types.
+        (c as unknown as Context<{ Variables: { gripSig: GripSigContext } }>).set('gripSig', {
+            isProxied: requestState.grip.isProxied,
+            isSigned: requestState.grip.isSigned,
+            needsSigned: requestState.grip.needsSigned,
+        });
 
         await next();
 
