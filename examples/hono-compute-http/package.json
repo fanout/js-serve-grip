@@ -13,7 +13,7 @@
   "license": "MIT",
   "dependencies": {
     "@fanoutio/serve-grip": "file:../../",
-    "@fastly/hono-fastly-compute": "^0.5.0-beta.0",
+    "@fastly/hono-fastly-compute": "^0.5.0",
     "@fastly/js-compute": "^4.4.2",
     "hono": "^5.0.3"
   },
