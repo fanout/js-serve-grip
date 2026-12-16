@@ -1,8 +1,8 @@
 import { GripInstructError } from './GripInstructError.js';
 
 export class GripInstructAlreadyStartedError extends GripInstructError {
-    constructor(options?: ErrorOptions) {
-        super('GripInstruct Already Started', options);
+    constructor() {
+        super('GripInstruct Already Started');
         this.name = 'GripInstructAlreadyStartedError';
     }
 }

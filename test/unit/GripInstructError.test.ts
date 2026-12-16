@@ -33,12 +33,6 @@ describe('GripInstruct errors', () => {
         assert.strictEqual(typeof err.stack, 'string');
     });
 
-    it('the errors accept a cause', () => {
-        const cause = new Error('inner');
-        assert.strictEqual(new GripInstructNotAvailableError({ cause }).cause, cause);
-        assert.strictEqual(new GripInstructAlreadyStartedError({ cause }).cause, cause);
-    });
-
     it('the deprecated Exception names match the Error classes', () => {
         const notAvailable: GripInstructNotAvailableException = new GripInstructNotAvailableError();
         assert.ok(notAvailable instanceof GripInstructNotAvailableException);

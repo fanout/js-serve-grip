@@ -1,8 +1,8 @@
 import { GripInstructError } from './GripInstructError.js';
 
 export class GripInstructNotAvailableError extends GripInstructError {
-    constructor(options?: ErrorOptions) {
-        super('GripInstruct Not Available', options);
+    constructor() {
+        super('GripInstruct Not Available');
         this.name = 'GripInstructNotAvailableError';
     }
 }
