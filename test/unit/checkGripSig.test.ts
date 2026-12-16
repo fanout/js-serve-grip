@@ -240,6 +240,22 @@ describe('checkGripSig', () => {
             assert.deepStrictEqual(await checkGripSig(await createGripSig(SECRET), { grip: new Config() }), SIGNED);
         });
 
+        it('throws for a GRIP URL that is not valid, also if the header is not present', async () => {
+            await assert.rejects(checkGripSig(undefined, { grip: 'not-a-url' }));
+            await assert.rejects(checkGripSig(await createGripSig(SECRET), { grip: 'not-a-url' }));
+        });
+
+        it('uses a verify_key that comes from a getter', async () => {
+            class Config {
+                control_uri = CONTROL_URI;
+                get verify_key() {
+                    return SECRET;
+                }
+            }
+            assert.deepStrictEqual(await checkGripSig('garbage', { grip: new Config() }), NOT_VALID);
+            assert.deepStrictEqual(await checkGripSig(await createGripSig(SECRET), { grip: new Config() }), SIGNED);
+        });
+
         it('returns all false for an empty array', async () => {
             assert.deepStrictEqual(await checkGripSig(await createGripSig(SECRET), { grip: [] }), NOT_PROXIED);
         });

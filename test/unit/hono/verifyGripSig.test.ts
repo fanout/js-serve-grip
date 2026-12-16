@@ -97,6 +97,39 @@ describe('verifyGripSig', () => {
         });
     });
 
+    describe('configuration from getters', () => {
+        class Config {
+            grip = 'https://api.fastly.com/service/SERVICE_ID';
+            gripProxyRequired = true;
+            get gripVerifyKey() {
+                return SECRET;
+            }
+        }
+
+        it('uses a gripVerifyKey that comes from a getter', async () => {
+            const { app, result } = createApp(new Config());
+            const res = await app.request('/', { headers: { 'Grip-Sig': 'garbage' } });
+            assert.strictEqual(res.status, 501);
+            assert.strictEqual(result.called, false);
+
+            const res2 = await app.request('/', { headers: await gripSigHeaders(SECRET) });
+            assert.strictEqual(res2.status, 200);
+            assert.deepStrictEqual(result.gripSig, { isProxied: true, isSigned: true, needsSigned: true });
+        });
+
+        it('uses a grip value that comes from a getter', async () => {
+            class GetterConfig {
+                get grip() {
+                    return GRIP_URL;
+                }
+            }
+            const { app, result } = createApp(new GetterConfig());
+            const res = await app.request('/', { headers: await gripSigHeaders(SECRET) });
+            assert.strictEqual(res.status, 200);
+            assert.deepStrictEqual(result.gripSig, { isProxied: true, isSigned: true, needsSigned: true });
+        });
+    });
+
     describe('invalid configuration', () => {
         const invalidConfigs: [ string, VerifyGripSigConfig['grip'] ][] = [
             [ 'an array that has a string entry', [ GRIP_URL ] as unknown as VerifyGripSigConfig['grip'] ],
@@ -113,6 +146,13 @@ describe('verifyGripSig', () => {
                 });
             }
         }
+
+        it('returns 500 for a GRIP URL that is not valid, also if the request has no Grip-Sig header', async () => {
+            const { app, result } = createApp({ grip: 'not-a-url' });
+            const res = await app.request('/');
+            assert.strictEqual(res.status, 500);
+            assert.strictEqual(result.called, false);
+        });
     });
 
     describe('no configuration', () => {

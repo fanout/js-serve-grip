@@ -42,14 +42,15 @@ export function verifyGripSig<E extends { Variables: { gripSig: GripSigContext }
 
     return createMiddleware<E>(async (c, next) => {
 
-        const { gripProxyRequired = false, ...gripSigConfig } = (await configBuilder(c)) ?? {};
+        const gripSigConfig = (await configBuilder(c)) ?? {};
+        const { grip, gripVerifyKey, gripProxyRequired = false } = gripSigConfig;
 
-        if (gripSigConfig.grip == null) {
+        if (grip == null) {
             c.res = new Response('No Grip configuration provided.\n', { status: 500 });
             return;
         }
 
-        const gripSig = await checkGripSig(c.req.raw.headers.get('grip-sig'), gripSigConfig);
+        const gripSig = await checkGripSig(c.req.raw.headers.get('grip-sig'), { grip, gripVerifyKey });
 
         if (gripProxyRequired && !gripSig.isProxied) {
             c.res = new Response('Not Implemented.\n', { status: 501 });
