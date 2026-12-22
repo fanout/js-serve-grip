@@ -27,11 +27,12 @@ function copyGripConfig(config: IGripConfig): IGripConfig {
 }
 
 // Merges gripVerifyKey into a GRIP URL or into GRIP configuration objects.
-// The key is used only for a GRIP configuration that has no verify key.
+// The key is used only for a GRIP configuration that has no verify_key.
 // - For a GRIP URL with no gripVerifyKey, the return value is the URL.
 // - For a GRIP URL with a gripVerifyKey, the URL is parsed with parseGripUri().
-//   If the result has no verify_key, verify_key is set to the key. The key is
-//   not added to the URL, so its type does not change. The return value is an
+//   If the result has no verify_key (the URL has no verify-key parameter),
+//   verify_key is set to the key. The key is not added to the URL, so a
+//   JsonWebKey or a CryptoKey is kept as an object. The return value is an
 //   array with one configuration object.
 // - For configuration objects, the key is set as verify_key on a copy of each object
 //   that has no verify_key. The return value is always an array.
