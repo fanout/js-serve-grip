@@ -160,7 +160,8 @@ export class ServeGrip extends ServeGripBase<IncomingMessage, ServerResponse> {
                 obj = Object.assign({}, obj, wsContextHeaders);
                 // The body is the encoded WebSocket events. A Content-Length
                 // that the application set is not correct for this body, so
-                // remove it. Node.js then sends the body with chunked encoding.
+                // remove it. Node.js then sends the body without a
+                // Content-Length header (chunked for HTTP/1.1).
                 for (const key of Object.keys(obj)) {
                     if (key.toLowerCase() === 'content-length') {
                         delete obj[key];
@@ -180,10 +181,9 @@ export class ServeGrip extends ServeGripBase<IncomingMessage, ServerResponse> {
 
             if (typeof reason === 'string') {
                 // @ts-ignore
-                resWriteHead.call(res, statusCode, reason, obj);
-            } else {
-                resWriteHead.call(res, statusCode, obj);
+                return resWriteHead.call(res, statusCode, reason, obj);
             }
+            return resWriteHead.call(res, statusCode, obj);
         };
 
         debug('res.end');
@@ -192,6 +192,11 @@ export class ServeGrip extends ServeGripBase<IncomingMessage, ServerResponse> {
         res.end = (chunk?: any, encoding?: any, callback?: () => void) => {
             debug('res.end - start');
             debug('res.statusCode', res.statusCode);
+            if (res.writableEnded) {
+                // The response has already ended, so the events are not written again.
+                debug('res.end - end');
+                return resEnd.call(res, chunk, encoding, callback);
+            }
             if (res.statusCode === 200 || res.statusCode === 204) {
                 debug('Getting outgoing events' );
                 const events = wsContext!.getOutgoingEvents();
@@ -261,10 +266,9 @@ export class ServeGrip extends ServeGripBase<IncomingMessage, ServerResponse> {
 
             if (typeof reason === 'string') {
                 // @ts-ignore
-                resWriteHead.call(res, statusCode, reason, obj);
-            } else {
-                resWriteHead.call(res, statusCode, obj);
+                return resWriteHead.call(res, statusCode, reason, obj);
             }
+            return resWriteHead.call(res, statusCode, obj);
         };
 
     }
