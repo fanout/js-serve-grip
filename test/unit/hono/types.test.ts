@@ -3,7 +3,7 @@ import assert from 'node:assert';
 
 import { Hono } from 'hono';
 
-import { serveGrip, type Env, type GripContext } from '../../../src/hono/index.js';
+import { serveGrip, type Env, type GripContext, type GripSigContext } from '../../../src/hono/index.js';
 import { verifyGripSig } from '../../../src/hono/verify/index.js';
 import { createGripSig } from '../helpers/gripSig.js';
 
@@ -37,6 +37,20 @@ describe('Hono types', () => {
 
         const res = await app.request('/', { headers: await gripSigHeaders() });
         assert.strictEqual(await res.text(), 'function');
+    });
+
+    it('serveGrip gives a typed c.var.gripSig for an Env that has grip, gripSig, and other Variables', async () => {
+        type AppEnv = { Variables: { grip: GripContext, gripSig: GripSigContext, user: string } };
+        const app = new Hono<AppEnv>();
+        app.use(serveGrip<AppEnv>({ grip: GRIP_URL }));
+        app.get('/', (c) => {
+            const isSigned: boolean = c.var.gripSig.isSigned;
+            const gripSig: GripSigContext = c.var.gripSig;
+            return c.json({ isSigned, isProxied: gripSig.isProxied });
+        });
+
+        const res = await app.request('/', { headers: await gripSigHeaders() });
+        assert.deepStrictEqual(await res.json(), { isSigned: true, isProxied: true });
     });
 
     it('the Env of ./hono works with serveGrip and verifyGripSig on different routes', async () => {
