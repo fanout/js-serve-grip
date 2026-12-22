@@ -365,12 +365,12 @@ The middleware adds the headers of the `GripInstruct` (for example `Grip-Hold` a
 all status codes. If the status is 304, the middleware sends status 200 and `Grip-Status: 304`, because some web
 servers do not allow these headers on a 304 response.
 
-If the handler throws an error after it calls `startInstruct()`, the result is different for each framework:
+If the handler throws an error after it calls `startInstruct()`:
 
-- In Hono and Koa, the response that is made from the error does not get the headers of the `GripInstruct`. The GRIP
-  proxy then does not hold this response.
-- In Express, Connect, and Next.js, the middleware cannot see the error, so the error response gets the headers of the
-  `GripInstruct`. Call `startInstruct()` after the work that can fail.
+- In Hono, the response from `onError` does not get the headers of the `GripInstruct`. The GRIP proxy then does not
+  hold this response.
+- In Express, Connect, Next.js, and other Node.js frameworks, the middleware cannot see the error, so the error response
+  gets the headers of the `GripInstruct`. Call `startInstruct()` after the work that can fail.
 
 For a WebSocket-over-HTTP request, the middleware writes the outgoing WebSocket events to the response only if the
 status of the response is 200 or 204. The middleware then sends status 200. With a different status, the response

@@ -26,7 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- If a handler starts a GRIP instruction (`startInstruct()`) and then throws an error, the Hono `serveGrip` middleware and the Koa middleware (`ServeGrip.koa`) do not add the GRIP instruction headers (for example `Grip-Hold` and `Grip-Channel`) to the error response, and do not change a 304 status to 200. The GRIP proxy then does not hold the error response. A response with an error status that the handler sends itself still gets the GRIP instruction headers. The Express and Connect middleware (`ServeGrip`) and `ServeGrip.run()` (for example in Next.js) cannot see the error, so they still add the GRIP instruction headers to the error response. ([#8](https://github.com/fanout/js-serve-grip/issues/8))
+- If a handler starts a GRIP instruction (`startInstruct()`) and then throws an error, the Hono `serveGrip` middleware does not add the GRIP instruction headers (for example `Grip-Hold` and `Grip-Channel`) to the response from `onError`, and does not change a 304 status to 200. The GRIP proxy then does not hold the error response. A response with an error status that the handler sends itself still gets the GRIP instruction headers. The Node.js `ServeGrip` middleware (Express, Connect, Next.js, and other Node.js frameworks) cannot see the error, so it still adds the GRIP instruction headers to the error response. ([#8](https://github.com/fanout/js-serve-grip/issues/8))
 
 ### How to upgrade
 

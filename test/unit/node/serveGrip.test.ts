@@ -11,7 +11,7 @@ const SECRET = 'grip-verify-secret';
 const CONTROL_URI = 'https://api.fastly.com/service/SERVICE_ID';
 const CONFIG: IServeGripConfig = { grip: `${CONTROL_URI}?verify-key=${SECRET}` };
 
-type Handler = (req: IncomingMessage, res: ServerResponse) => void | Promise<void>;
+type Handler = (req: IncomingMessage, res: ServerResponse) => void;
 
 // Starts a local HTTP server with the listener, sends one request to it, then stops the server.
 async function sendRequest(
@@ -51,40 +51,13 @@ async function runServeGrip(
                 return;
             }
             try {
-                void handler(req, res);
+                handler(req, res);
             } catch {
                 res.statusCode = 500;
                 res.setHeader('Content-Type', 'text/plain');
                 res.end('error');
             }
         });
-    }, init);
-}
-
-// Runs the Koa middleware (koa) with a context that has only req and res, then the handler as the next middleware.
-// If the middleware rejects, the server sends a response from the error, as ctx.onerror of Koa does.
-// The rejected value is given to onRejected.
-async function runServeGripKoa(
-    handler: Handler,
-    init: RequestInit = {},
-    onRejected: (err: unknown) => void = () => {},
-    errorStatus: number = 500,
-): Promise<Response> {
-    const serveGrip = new ServeGrip(CONFIG);
-    return sendRequest((req, res) => {
-        serveGrip.koa({ req, res }, async () => handler(req, res)).then(
-            () => {
-                if (!res.writableEnded) {
-                    res.end();
-                }
-            },
-            (err: unknown) => {
-                onRejected(err);
-                res.statusCode = errorStatus;
-                res.setHeader('Content-Type', 'text/plain');
-                res.end('error');
-            },
-        );
     }, init);
 }
 
@@ -97,11 +70,6 @@ function startHold(res: ServerResponse) {
     gripInstruct.addChannel('test');
     gripInstruct.setHoldLongPoll(30);
     return gripInstruct;
-}
-
-function assertNoGripHeaders(res: Response) {
-    const gripHeaders = [ ...res.headers.keys() ].filter((key) => key.toLowerCase().startsWith('grip-'));
-    assert.deepStrictEqual(gripHeaders, []);
 }
 
 describe('Node.js ServeGrip', () => {
@@ -190,64 +158,6 @@ describe('Node.js ServeGrip', () => {
             }, await proxiedInit());
             assert.strictEqual(res.status, 304);
             assert.strictEqual(res.headers.get('Grip-Status'), null);
-        });
-
-    });
-
-    describe('Koa middleware', () => {
-
-        it('does not add GRIP headers to the error response if the handler throws after startInstruct', async () => {
-            const error = new Error('failure');
-            let rejected: unknown;
-            const res = await runServeGripKoa((_req, res) => {
-                startHold(res);
-                throw error;
-            }, await proxiedInit(), (err) => (rejected = err));
-            assert.strictEqual(rejected, error);
-            assert.strictEqual(res.status, 500);
-            assertNoGripHeaders(res);
-            assert.strictEqual(await res.text(), 'error');
-        });
-
-        it('does not add GRIP headers to the error response if the async handler rejects', async () => {
-            const res = await runServeGripKoa(async (_req, res) => {
-                startHold(res);
-                await Promise.resolve();
-                throw new Error('failure');
-            }, await proxiedInit());
-            assert.strictEqual(res.status, 500);
-            assertNoGripHeaders(res);
-        });
-
-        it('does not add GRIP headers or change a 304 status of the error response', async () => {
-            const res = await runServeGripKoa((_req, res) => {
-                startHold(res);
-                throw new Error('failure');
-            }, await proxiedInit(), undefined, 304);
-            assert.strictEqual(res.status, 304);
-            assertNoGripHeaders(res);
-        });
-
-        it('adds GRIP headers to a 404 response that the handler sends', async () => {
-            const res = await runServeGripKoa((_req, res) => {
-                startHold(res);
-                res.statusCode = 404;
-                res.end('not found');
-            }, await proxiedInit());
-            assert.strictEqual(res.status, 404);
-            assert.strictEqual(res.headers.get('Grip-Hold'), 'response');
-            assert.strictEqual(res.headers.get('Grip-Channel'), 'test');
-        });
-
-        it('changes a 304 response that the handler sends to 200 and sets Grip-Status', async () => {
-            const res = await runServeGripKoa((_req, res) => {
-                startHold(res);
-                res.statusCode = 304;
-                res.end();
-            }, await proxiedInit());
-            assert.strictEqual(res.status, 200);
-            assert.strictEqual(res.headers.get('Grip-Status'), '304');
-            assert.strictEqual(res.headers.get('Grip-Hold'), 'response');
         });
 
     });

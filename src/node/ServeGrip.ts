@@ -31,10 +31,6 @@ declare module 'node:http' {
 
 type NextFunction = (e?: Error) => void;
 
-// The responses for which a handler after the Koa middleware threw an error.
-// The middleware adds no GripInstruct headers to these responses.
-const handlerErrorResponses = new WeakSet<ServerResponse>();
-
 export class ServeGrip extends ServeGripBase<IncomingMessage, ServerResponse> {
     koa: (ctx: any, next: () => Promise<void>) => Promise<void>;
 
@@ -42,12 +38,7 @@ export class ServeGrip extends ServeGripBase<IncomingMessage, ServerResponse> {
         super(config, fn);
         this.koa = async (ctx: any, next: () => Promise<void>) => {
             await this.run(ctx.req, ctx.res);
-            try {
-                await next();
-            } catch (err) {
-                handlerErrorResponses.add(ctx.res);
-                throw err;
-            }
+            await next();
         };
     }
 
@@ -227,9 +218,7 @@ export class ServeGrip extends ServeGripBase<IncomingMessage, ServerResponse> {
             debug('res.statusCode', res.statusCode);
 
             const gripInstruct = gripInstructGetter();
-            if (gripInstruct != null && handlerErrorResponses.has(res)) {
-                debug('Handler threw an error, not adding GripInstruct headers');
-            } else if (gripInstruct != null) {
+            if (gripInstruct != null) {
                 debug("GripInstruct present");
                 if (statusCode === 304) {
                     // Code 304 only allows certain headers.
