@@ -9,7 +9,7 @@
   "author": "Katsuyuki Omuro <komuro@fastly.com>",
   "license": "MIT",
   "dependencies": {
-    "@fanoutio/grip": "^3.0.3",
+    "@fanoutio/grip": "^5.0.0",
     "@fanoutio/serve-grip": "file:../../",
     "next": "^9.5.1",
     "react": "^16.13.1",

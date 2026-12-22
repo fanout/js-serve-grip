@@ -1,6 +1,6 @@
 import {
     type IGripConfig,
-    encodeBytesToBase64String,
+    parseGripUri,
 } from '@fanoutio/grip';
 
 const GRIP_CONFIG_FIELDS = [
@@ -27,31 +27,28 @@ function copyGripConfig(config: IGripConfig): IGripConfig {
 }
 
 // Merges gripVerifyKey into a GRIP URL or into GRIP configuration objects.
-// - For a GRIP URL, the key is added as the verify-key query parameter,
-//   if the URL does not have one.
+// The key is used only for a GRIP configuration that has no verify_key.
+// - For a GRIP URL with no gripVerifyKey, the return value is the URL.
+// - For a GRIP URL with a gripVerifyKey, the URL is parsed with parseGripUri().
+//   If the result has no verify_key (the URL has no verify-key parameter),
+//   verify_key is set to the key. The key is not added to the URL, so a
+//   JsonWebKey or a CryptoKey is kept as an object. The return value is an
+//   array with one configuration object.
 // - For configuration objects, the key is set as verify_key on a copy of each object
-//   that does not have one. The return value is always an array.
+//   that has no verify_key. The return value is always an array.
 // This module does not import Publisher, so that code that only checks
 // the Grip-Sig header can use it without the Publisher code.
 export function applyGripVerifyKey(
     grip: string | IGripConfig | IGripConfig[],
-    gripVerifyKey?: string | Uint8Array,
+    gripVerifyKey?: string | Uint8Array | JsonWebKey | CryptoKey,
 ): string | IGripConfig[] {
-    if (typeof grip === 'string') {
-        if (gripVerifyKey == null) {
-            return grip;
-        }
-        const url = new URL(grip);
-        if (url.searchParams.get('verify-key') == null) {
-            const verifyKeyValue = gripVerifyKey instanceof Uint8Array ?
-                'base64:' + encodeBytesToBase64String(gripVerifyKey) :
-                gripVerifyKey;
-            url.searchParams.set('verify-key', verifyKeyValue);
-        }
-        return url.toString();
+    if (typeof grip === 'string' && gripVerifyKey == null) {
+        return grip;
     }
 
-    return (Array.isArray(grip) ? grip : [ grip ]).map((config) => {
+    const configs = typeof grip === 'string' ? [ parseGripUri(grip) ] : (Array.isArray(grip) ? grip : [ grip ]);
+
+    return configs.map((config) => {
         const gripProxy = copyGripConfig(config);
         if (gripProxy.verify_key == null && gripVerifyKey != null) {
             gripProxy.verify_key = gripVerifyKey;

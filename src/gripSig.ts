@@ -16,7 +16,7 @@ export type GripSigContext = {
 
 export type GripSigConfig = {
     grip?: string | IGripConfig | IGripConfig[];
-    gripVerifyKey?: string | Uint8Array;
+    gripVerifyKey?: string | Uint8Array | JsonWebKey | CryptoKey;
 };
 
 function isGripConfigObject(value: unknown): value is IGripConfig {
@@ -44,7 +44,9 @@ function assertValidGrip(grip: unknown): void {
 // - If a GRIP proxy has no verify key, any request that has a Grip-Sig header is
 //   proxied but not signed.
 // Throws an error if the configuration has no grip value, if a configuration object is not valid,
-// or if the GRIP URL or the verify key is not valid.
+// or if the GRIP URL is not valid. If the header is present, it also throws an error if a
+// verify key that starts with 'base64:' is not valid base64. Other verify keys that cannot
+// be used do not cause an error, and the request is not signed.
 // This module does not import Publisher or the WebSocket-over-HTTP code.
 export async function checkGripSig(
     gripSigHeader: string | null | undefined,

@@ -6,7 +6,7 @@ Example for using serve-grip with HTTP formats in Express.
 of this repository.
 ```
 npm install
-npm run build
+npm run build-package
 ```
 
 2. Also, you will need to obtain and install Pushpin (https://pushpin.org/). Make sure that the
@@ -21,6 +21,15 @@ npm install
 ```
 
 This will install the dependencies for this project, including `serve-grip` and Express.
+
+The `.npmrc` file in this directory sets `install-links=true`, so `npm install` copies the
+`serve-grip` package from the root directory of this repository into `node_modules`. It does not make a link.
+After you change the source of `serve-grip`, build it again in the root directory with
+`npm run build-package`. Then refresh the copy in this directory:
+```
+rm -rf node_modules/@fanoutio/serve-grip
+npm install
+```
 
 4. Start the example application.
 ```

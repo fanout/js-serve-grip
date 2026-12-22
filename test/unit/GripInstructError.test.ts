@@ -3,12 +3,10 @@ import assert from 'node:assert';
 
 import {
     GripInstructAlreadyStartedError,
-    GripInstructAlreadyStartedException,
     GripInstructError,
-    GripInstructException,
     GripInstructNotAvailableError,
-    GripInstructNotAvailableException,
 } from '../../src/index.js';
+import * as serveGrip from '../../src/index-node.js';
 
 describe('GripInstruct errors', () => {
 
@@ -33,38 +31,21 @@ describe('GripInstruct errors', () => {
         assert.strictEqual(typeof err.stack, 'string');
     });
 
-    it('the deprecated Exception names match the Error classes', () => {
-        const notAvailable: GripInstructNotAvailableException = new GripInstructNotAvailableError();
-        assert.ok(notAvailable instanceof GripInstructNotAvailableException);
-        assert.ok(notAvailable instanceof GripInstructException);
-        assert.ok(!(notAvailable instanceof GripInstructAlreadyStartedException));
-
-        const alreadyStarted: GripInstructAlreadyStartedException = new GripInstructAlreadyStartedError();
-        assert.ok(alreadyStarted instanceof GripInstructAlreadyStartedException);
-        assert.ok(alreadyStarted instanceof GripInstructException);
-        assert.ok(!(alreadyStarted instanceof GripInstructNotAvailableException));
-
-        assert.strictEqual(GripInstructNotAvailableException, GripInstructNotAvailableError);
-        assert.strictEqual(GripInstructAlreadyStartedException, GripInstructAlreadyStartedError);
-        assert.strictEqual(GripInstructException, GripInstructError);
-    });
-
-    it('the deprecated Exception names work as types and values', () => {
-        const err: GripInstructNotAvailableException = new GripInstructNotAvailableError();
-        const base: GripInstructException = err;
-        const asError: GripInstructError = base;
-        assert.ok(asError instanceof GripInstructNotAvailableException);
-    });
-
-    it('a class can extend the deprecated GripInstructException and set message', () => {
-        class MyEx extends GripInstructException {
+    it('a class can extend GripInstructError and set message', () => {
+        class MyError extends GripInstructError {
             message = 'custom';
         }
-        const ex = new MyEx();
-        assert.strictEqual(ex.message, 'custom');
-        assert.ok(ex instanceof Error);
-        assert.ok(ex instanceof GripInstructException);
-        assert.ok(ex instanceof GripInstructError);
+        const err = new MyError();
+        assert.strictEqual(err.message, 'custom');
+        assert.ok(err instanceof Error);
+        assert.ok(err instanceof GripInstructError);
+    });
+
+    it('the package does not export the removed Exception names', () => {
+        const names = Object.keys(serveGrip);
+        assert.ok(!names.includes('GripInstructException'));
+        assert.ok(!names.includes('GripInstructNotAvailableException'));
+        assert.ok(!names.includes('GripInstructAlreadyStartedException'));
     });
 
 });

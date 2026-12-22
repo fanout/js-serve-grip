@@ -90,10 +90,13 @@
     "nextjs"
   ],
   "license": "MIT",
+  "engines": {
+    "node": ">= 22"
+  },
   "devDependencies": {
     "@fastly/js-compute": "^4.4.2",
     "@types/debug": "^4.1.5",
-    "@types/node": "^20",
+    "@types/node": "^22",
     "c8": "^8.0.1",
     "glob-bin": "^1.1.0",
     "hono": "^5.0.3",
@@ -101,12 +104,12 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "@fanoutio/grip": "^4.5.0",
+    "@fanoutio/grip": "^5.0.0",
     "callable-instance": "^2.0.0",
     "debug": "^4.3.4"
   },
   "peerDependencies": {
-    "@fastly/js-compute": "^3.0.0 || ^4.0.0",
+    "@fastly/js-compute": "^4.0.0",
     "hono": "^4.0.0 || ^5.0.0"
   },
   "peerDependenciesMeta": {
