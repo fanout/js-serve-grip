@@ -145,6 +145,13 @@ export function serveGrip<E extends { Variables: { grip: GripContext } }>(config
 
         await next();
 
+        if (c.error != null) {
+            // Hono sets c.error when a handler or a later middleware throws, before it calls onError.
+            // The response from onError goes out unchanged: no GripInstruct headers and no WebSocket events.
+            debug('Error thrown after serveGrip, not changing the response');
+            return;
+        }
+
         if (grip.wsContext != null) {
 
             if (c.res.status === 200 || c.res.status === 204) {
@@ -163,11 +170,7 @@ export function serveGrip<E extends { Variables: { grip: GripContext } }>(config
         } else {
 
             const gripInstruct = responseState.getGripInstruct?.();
-            if (gripInstruct != null && c.error != null) {
-                // Hono sets c.error when a handler throws, before it calls onError.
-                // The response that onError makes gets no GripInstruct headers.
-                debug('Handler threw an error, not adding GripInstruct headers');
-            } else if (gripInstruct != null) {
+            if (gripInstruct != null) {
                 if (c.res.status === 304) {
                     // Code 304 only allows certain headers.
                     // Some web servers strictly enforce this.

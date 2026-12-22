@@ -365,16 +365,19 @@ The middleware adds the headers of the `GripInstruct` (for example `Grip-Hold` a
 all status codes. If the status is 304, the middleware sends status 200 and `Grip-Status: 304`, because some web
 servers do not allow these headers on a 304 response.
 
-If the handler throws an error after it calls `startInstruct()`:
-
-- In Hono, the response from `onError` does not get the headers of the `GripInstruct`. The GRIP proxy then does not
-  hold this response.
-- In Express, Connect, Next.js, and other Node.js frameworks, the middleware cannot see the error, so the error response
-  gets the headers of the `GripInstruct`. Call `startInstruct()` after the work that can fail.
-
 For a WebSocket-over-HTTP request, the middleware writes the outgoing WebSocket events to the response only if the
-status of the response is 200 or 204. The middleware then sends status 200. With a different status, the response
-goes out without the events.
+status of the response is 200 or 204 and, in Hono, no error was thrown (see below). The middleware then sends status
+200. Otherwise, the response goes out without the events.
+
+If an error is thrown after the middleware runs, the result is different for each framework:
+
+- In Hono, the middleware examines `c.error`. Hono sets `c.error` when the handler or a later middleware throws an
+  error. In this case, the response from `onError` goes out without changes: it gets no headers of the `GripInstruct`
+  and no WebSocket events, for all status codes. The GRIP proxy then does not hold this response. If `onError` calls
+  `startInstruct()`, that instruction also gets no headers.
+- In Express, Connect, Next.js, and other Node.js frameworks, the middleware cannot see the error. The error response
+  gets the headers of the `GripInstruct`. For a WebSocket-over-HTTP request, an error response with status 200 or 204
+  gets the WebSocket events. Call `startInstruct()`, and change the `WebSocketContext`, after the work that can fail.
 
 To publish messages, obtain a `Publisher`. Use it to publish messages using the endpoints and prefix specified when the middleware was initialized.
 
