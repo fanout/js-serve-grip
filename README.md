@@ -19,6 +19,24 @@ Supported GRIP servers include:
 
 Authors: Katsuyuki Omuro <komuro@fastly.com>, Konstantin Bokarius <kon@fanout.io>
 
+## New for v5
+
+### Breaking changes
+
+- Uses `@fanoutio/grip` 5. It has its own breaking changes. See the
+  [`@fanoutio/grip` CHANGELOG](https://github.com/fanout/js-grip/blob/main/CHANGELOG.md).
+- Requires Node.js 22 or later. On Fastly Compute, requires `@fastly/js-compute` 4.0 or later.
+- The type declarations need TypeScript 5.7 or later.
+- `GripInstructException`, `GripInstructNotAvailableException`, and `GripInstructAlreadyStartedException` are removed.
+  Use `GripInstructError`, `GripInstructNotAvailableError`, and `GripInstructAlreadyStartedError`.
+- In Hono, `c.var.grip` no longer has `isProxied`, `isSigned`, and `needsSigned`. Use `c.var.gripSig`.
+
+### Enhancements
+
+- `gripVerifyKey` can also be a `JsonWebKey` or a `CryptoKey`.
+
+For the full list and how to upgrade, see [CHANGELOG.md](CHANGELOG.md).
+
 ## New for v3
 
 ### Breaking changes
@@ -59,6 +77,10 @@ Install the library.
 ```sh
 npm install @fanoutio/serve-grip
 ```
+
+This library requires Node.js 22 or later, or another runtime that supports the Fetch API and WebCrypto.
+On Fastly Compute, it requires `@fastly/js-compute` 4.0 or later.
+The type declarations need TypeScript 5.7 or later.
 
 #### Installation in Express / Connect
 
@@ -296,7 +318,7 @@ Available options:
 | Key                 | Value                                                                                                                                                                                                                                                                                                  |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `grip`              | A definition of GRIP proxies used to publish messages, or a preconfigured Publisher object from `@fanoutio/grip`. See below for details.                                                                                                                                                               |
-| `gripVerifyKey`     | (optional) A string or Uint8Array that can be used to specify the `verify-key` component of the GRIP configuration.<br />Applies only if -<br />* `grip` is provided as a string, configuration object, or array of configuration objects<br />* `grip` does not already contain a `verify_key` value. |
+| `gripVerifyKey`     | (optional) A string, `Uint8Array`, `JsonWebKey`, or `CryptoKey` that can be used to specify the `verify_key` component of the GRIP configuration.<br />Applies only if -<br />* `grip` is provided as a string, configuration object, or array of configuration objects<br />* `grip` does not already contain a `verify_key` value (for a GRIP URI, the `verify-key` query parameter).<br />If `grip` is a GRIP URI, the key is not added to the URI. The URI is parsed into a configuration object, and the key is set as the `verify_key` of that object. |
 | `gripProxyRequired` | (optional) A boolean value representing whether all incoming requests should require that they be called behind a GRIP proxy.  If this is true and a GRIP proxy is not detected, then a `501 Not Implemented` error will be issued. Defaults to `false`.                                               |
 | `prefix`            | (optional) A string that will be prepended to the name of channels being published to. This can be used for namespacing. Defaults to `''`.                                                                                                                                                             |
 
@@ -311,9 +333,9 @@ The `grip` parameter may be provided as any of the following:
    |---------------|-------------------------------------------------------------------------------------------------------|
    | `control_uri` | The Control URI of the GRIP client.                                                                   |
    | `control_iss` | (optional) The Control ISS, if required by the GRIP client.                                           |
-   | `key`         | (optional) string or Uint8Array. The key to use with the Control ISS, if required by the GRIP client. |
+   | `key`         | (optional) string, `Uint8Array`, `JsonWebKey`, or `CryptoKey`. The key to use with the Control ISS, if required by the GRIP client. |
    | `verify_iss`  | (optional) The ISS to use when validating a GRIP signature.                                           |
-   | `verify_key`  | (optional) string or Uint8Array. The key to use when validating a GRIP signature.                     |
+   | `verify_key`  | (optional) string, `Uint8Array`, `JsonWebKey`, or `CryptoKey`. The key to use when validating a GRIP signature. |
 
 2. An array of such objects.
 
@@ -342,9 +364,7 @@ To publish messages, obtain a `Publisher`. Use it to publish messages using the 
 | `serveGripMiddleware.getPublisher()` | `c.var.grip.getPublisher()` | Returns an instance of `Publisher`, which can be used to publish messages to the provided publishing endpoints using the provided prefix. See `@fanoutio/grip` for details on `Publisher`. |
 
 > [!NOTE]
-> In Hono, `c.var.grip.isProxied`, `c.var.grip.isSigned`, and `c.var.grip.needsSigned` are deprecated.
-> Use `c.var.gripSig.isProxied`, `c.var.gripSig.isSigned`, and `c.var.gripSig.needsSigned` instead.
-> They have the same values.
+> In Hono, `isProxied`, `isSigned`, and `needsSigned` are on `c.var.gripSig`, not on `c.var.grip`.
 
 ### Checking only the Grip-Sig header
 
@@ -390,7 +410,7 @@ to an object, or a callback that returns an object or a promise. The object has 
 | Key                 | Value                                                                                                                                        |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
 | `grip`              | A GRIP URI, a configuration object, or an array of configuration objects. You cannot use a `Publisher` object. See [Configuration](#configuration). |
-| `gripVerifyKey`     | (optional) A string or Uint8Array. This is the same as the `gripVerifyKey` option of `serveGrip`.                                            |
+| `gripVerifyKey`     | (optional) A string, `Uint8Array`, `JsonWebKey`, or `CryptoKey`. This is the same as the `gripVerifyKey` option of `serveGrip`.             |
 | `gripProxyRequired` | (optional) A boolean value. If it is `true` and the request does not come through a GRIP proxy, the response is `501 Not Implemented`. Defaults to `false`. |
 
 If the configuration has no `grip` value, the response is `500 Internal Server Error`. When `verifyGripSig` sends an

@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [unreleased]
+
+### Changed
+
+- **Breaking:** Uses `@fanoutio/grip` 5. `@fanoutio/grip` 5 has its own breaking changes, for example the key types and the minimum versions of Node.js and `@fastly/js-compute`. See the [`@fanoutio/grip` CHANGELOG](https://github.com/fanout/js-grip/blob/main/CHANGELOG.md).
+- **Breaking:** Requires Node.js 22 or later. `package.json` has `"engines": { "node": ">= 22" }`.
+- **Breaking:** On Fastly Compute, requires `@fastly/js-compute` 4.0 or later. The optional peer dependency is now `^4.0.0`.
+- **Breaking:** The type declarations need TypeScript 5.7 or later.
+- When `grip` is a GRIP URL and `gripVerifyKey` is set, the URL is parsed into a configuration object, and `gripVerifyKey` is set as its `verify_key`. The key is not added to the URL. A `verify-key` in the URL still has precedence over `gripVerifyKey`.
+
+### Added
+
+- `gripVerifyKey` can also be a `JsonWebKey` or a `CryptoKey`. Before, it could be only a `string` or a `Uint8Array`. This applies to `serveGrip` (Hono), `ServeGrip` (Node.js), `verifyGripSig`, and `checkGripSig`.
+
+### Removed
+
+- **Breaking:** `GripInstructException`, `GripInstructNotAvailableException`, and `GripInstructAlreadyStartedException`. Use `GripInstructError`, `GripInstructNotAvailableError`, and `GripInstructAlreadyStartedError`.
+- **Breaking:** `isProxied`, `isSigned`, and `needsSigned` on the Hono `c.var.grip` (`GripContext`). Use `c.var.gripSig`. `req.grip` in the Node.js middleware does not change.
+
+### How to upgrade
+
+- Do the upgrade steps of `@fanoutio/grip` 5. See the [`@fanoutio/grip` CHANGELOG](https://github.com/fanout/js-grip/blob/main/CHANGELOG.md).
+- If your application also depends on `@fanoutio/grip`, use version 5.
+- Use Node.js 22 or later. On Fastly Compute, use `@fastly/js-compute` 4.0 or later.
+- If you use TypeScript, use TypeScript 5.7 or later.
+- Replace `GripInstructException` with `GripInstructError`, `GripInstructNotAvailableException` with `GripInstructNotAvailableError`, and `GripInstructAlreadyStartedException` with `GripInstructAlreadyStartedError`.
+- In Hono, replace `c.var.grip.isProxied`, `c.var.grip.isSigned`, and `c.var.grip.needsSigned` with `c.var.gripSig.isProxied`, `c.var.gripSig.isSigned`, and `c.var.gripSig.needsSigned`.
+- If you read the `gripProxies` field of a `ServeGrip` instance, it is now an array of configuration objects when `grip` is a GRIP URL and `gripVerifyKey` is set.
+
 ## [4.4.0] - 2026-12-16
 
 - Add the `GripInstructError`, `GripInstructNotAvailableError`, and `GripInstructAlreadyStartedError` classes. They extend `Error`, so they have a stack trace and Hono sends them to `onError`. `GripInstructException`, `GripInstructNotAvailableException`, and `GripInstructAlreadyStartedException` are deprecated aliases of these classes. On Hono 4, an app without `onError` now gets a 500 response instead of an error from `app.fetch()`.
@@ -121,7 +150,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Unlike express-grip, no longer requires the use of pre- and post- middlewares.  A single
   middleware is able to provide the necessary headers and content after routes have run.
 
-[unreleased]: https://github.com/fanout/js-serve-grip/compare/v4.3.0...HEAD
+[unreleased]: https://github.com/fanout/js-serve-grip/compare/v4.4.0...HEAD
+[4.4.0]: https://github.com/fanout/js-serve-grip/compare/v4.3.0...v4.4.0
 [4.3.0]: https://github.com/fanout/js-serve-grip/compare/v4.2.0...v4.3.0
 [4.2.0]: https://github.com/fanout/js-serve-grip/compare/v4.1.2...v4.2.0
 [4.1.2]: https://github.com/fanout/js-serve-grip/compare/v4.1.1...v4.1.2
