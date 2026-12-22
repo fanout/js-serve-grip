@@ -15,7 +15,6 @@ import type { IResponseGrip } from '../IResponseGrip.js';
 import type { IRequestGrip } from '../IRequestGrip.js';
 import type { IServeGripConfig } from '../IServeGripConfig.js';
 import type { GripSigContext } from '../gripSig.js';
-import { canApplyGripInstruct } from '../gripInstructStatus.js';
 import { type OnAfterSetupParams, ServeGripBase } from '../ServeGripBase.js';
 
 export type { GripSigContext };
@@ -164,8 +163,10 @@ export function serveGrip<E extends { Variables: { grip: GripContext } }>(config
         } else {
 
             const gripInstruct = responseState.getGripInstruct?.();
-            if (gripInstruct != null && !canApplyGripInstruct(c.res.status)) {
-                debug('Response status is not 2xx or 304, not adding GripInstruct headers', c.res.status);
+            if (gripInstruct != null && c.error != null) {
+                // Hono sets c.error when a handler throws, before it calls onError.
+                // The response that onError makes gets no GripInstruct headers.
+                debug('Handler threw an error, not adding GripInstruct headers');
             } else if (gripInstruct != null) {
                 if (c.res.status === 304) {
                     // Code 304 only allows certain headers.

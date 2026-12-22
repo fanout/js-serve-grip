@@ -361,12 +361,20 @@ context `c`). These provide access to the following:
 
 `startInstruct()` throws `GripInstructNotAvailableError` when the request is not proxied or is a WebSocket-over-HTTP request. It throws `GripInstructAlreadyStartedError` when it is called a second time. Both classes extend `GripInstructError`, which extends `Error`.
 
-The middleware adds the headers of the `GripInstruct` (for example `Grip-Hold` and `Grip-Channel`) to the response only
-when the status of the response is 2xx or 304. With a different status, for example a 500 response after the handler
-throws an error, the response goes out without these headers, and the GRIP proxy does not hold it. For a 304 response,
-the middleware sends status 200 and `Grip-Status: 304`, because some web servers do not allow these headers on a 304
-response. To hold a request and send a different status to the client, send status 200 and call `setStatus()` on the
-`GripInstruct`. The middleware then adds the `Grip-Status` header.
+The middleware adds the headers of the `GripInstruct` (for example `Grip-Hold` and `Grip-Channel`) to the response, for
+all status codes. If the status is 304, the middleware sends status 200 and `Grip-Status: 304`, because some web
+servers do not allow these headers on a 304 response.
+
+If the handler throws an error after it calls `startInstruct()`, the result is different for each framework:
+
+- In Hono and Koa, the response that is made from the error does not get the headers of the `GripInstruct`. The GRIP
+  proxy then does not hold this response.
+- In Express, Connect, and Next.js, the middleware cannot see the error, so the error response gets the headers of the
+  `GripInstruct`. Call `startInstruct()` after the work that can fail.
+
+For a WebSocket-over-HTTP request, the middleware writes the outgoing WebSocket events to the response only if the
+status of the response is 200 or 204. The middleware then sends status 200. With a different status, the response
+goes out without the events.
 
 To publish messages, obtain a `Publisher`. Use it to publish messages using the endpoints and prefix specified when the middleware was initialized.
 

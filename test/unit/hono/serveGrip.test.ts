@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert';
 
 import { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
 import { type IGripConfig } from '@fanoutio/grip';
 
 import { serveGrip, type Env, type GripSigContext } from '../../../src/hono/index.js';
@@ -134,7 +135,7 @@ describe('Hono serveGrip', () => {
 
     });
 
-    describe('GRIP instruction headers and the response status', () => {
+    describe('GRIP instruction headers', () => {
 
         function createApp(status: number) {
             const app = new Hono<Env>();
@@ -149,14 +150,9 @@ describe('Hono serveGrip', () => {
             return app;
         }
 
-        function assertNoGripHeaders(res: Response) {
-            const gripHeaders = [ ...res.headers.keys() ].filter((key) => key.toLowerCase().startsWith('grip-'));
-            assert.deepStrictEqual(gripHeaders, []);
-        }
-
-        it('does not add GRIP headers to the onError response if the handler throws after startInstruct', async () => {
+        function createThrowingApp(onErrorStatus: number) {
             const app = new Hono<Env>();
-            app.onError((_err, c) => c.text('error', 500));
+            app.onError((_err, c) => onErrorStatus === 304 ? c.body(null, 304) : c.text('error', onErrorStatus as 500));
             app.use(serveGrip<Env>({ grip: `${CONTROL_URI}?verify-key=${SECRET}` }));
             app.get('/', (c) => {
                 const gripInstruct = c.var.grip.startInstruct();
@@ -165,24 +161,50 @@ describe('Hono serveGrip', () => {
                 c.var.grip.startInstruct();
                 return c.text('OK');
             });
-            const res = await app.request('/', { headers: { 'Grip-Sig': await createGripSig(SECRET) } });
+            return app;
+        }
+
+        function assertNoGripHeaders(res: Response) {
+            const gripHeaders = [ ...res.headers.keys() ].filter((key) => key.toLowerCase().startsWith('grip-'));
+            assert.deepStrictEqual(gripHeaders, []);
+        }
+
+        it('does not add GRIP headers to the onError response if the handler throws after startInstruct', async () => {
+            const init = { headers: { 'Grip-Sig': await createGripSig(SECRET) } };
+            const res = await createThrowingApp(500).request('/', init);
             assert.strictEqual(res.status, 500);
             assertNoGripHeaders(res);
             assert.strictEqual(await res.text(), 'error');
         });
 
-        for (const status of [ 400, 404, 500, 503 ]) {
-            it(`does not add GRIP headers to a ${status} response`, async () => {
-                const init = { headers: { 'Grip-Sig': await createGripSig(SECRET) } };
-                const res = await createApp(status).request('/', init);
-                assert.strictEqual(res.status, status);
-                assertNoGripHeaders(res);
-                assert.strictEqual(await res.text(), 'body');
-            });
-        }
+        it('does not add GRIP headers to the onError response if onError gives status 200', async () => {
+            const init = { headers: { 'Grip-Sig': await createGripSig(SECRET) } };
+            const res = await createThrowingApp(200).request('/', init);
+            assert.strictEqual(res.status, 200);
+            assertNoGripHeaders(res);
+        });
 
-        for (const status of [ 200, 201, 204 ]) {
-            it(`adds GRIP headers to a ${status} response`, async () => {
+        it('keeps the status 304 of the onError response and adds no Grip-Status', async () => {
+            const init = { headers: { 'Grip-Sig': await createGripSig(SECRET) } };
+            const res = await createThrowingApp(304).request('/', init);
+            assert.strictEqual(res.status, 304);
+            assertNoGripHeaders(res);
+        });
+
+        it('does not add GRIP headers to the response of a thrown HTTPException', async () => {
+            const app = new Hono<Env>();
+            app.use(serveGrip<Env>({ grip: `${CONTROL_URI}?verify-key=${SECRET}` }));
+            app.get('/', (c) => {
+                c.var.grip.startInstruct().addChannel('test');
+                throw new HTTPException(404, { message: 'not found' });
+            });
+            const res = await app.request('/', { headers: { 'Grip-Sig': await createGripSig(SECRET) } });
+            assert.strictEqual(res.status, 404);
+            assertNoGripHeaders(res);
+        });
+
+        for (const status of [ 200, 201, 204, 400, 404, 500, 503 ]) {
+            it(`adds GRIP headers to a ${status} response that the handler returns`, async () => {
                 const init = { headers: { 'Grip-Sig': await createGripSig(SECRET) } };
                 const res = await createApp(status).request('/', init);
                 assert.strictEqual(res.status, status);

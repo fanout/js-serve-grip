@@ -18,7 +18,6 @@ import {
 import { type IRequestGrip } from '../IRequestGrip.js';
 import { type IResponseGrip } from '../IResponseGrip.js';
 import { type IServeGripConfig } from '../IServeGripConfig.js';
-import { canApplyGripInstruct } from '../gripInstructStatus.js';
 import { type OnAfterSetupParams, ServeGripBase } from '../ServeGripBase.js';
 
 declare module 'node:http' {
@@ -32,6 +31,10 @@ declare module 'node:http' {
 
 type NextFunction = (e?: Error) => void;
 
+// The responses for which a handler after the Koa middleware threw an error.
+// The middleware adds no GripInstruct headers to these responses.
+const handlerErrorResponses = new WeakSet<ServerResponse>();
+
 export class ServeGrip extends ServeGripBase<IncomingMessage, ServerResponse> {
     koa: (ctx: any, next: () => Promise<void>) => Promise<void>;
 
@@ -39,7 +42,12 @@ export class ServeGrip extends ServeGripBase<IncomingMessage, ServerResponse> {
         super(config, fn);
         this.koa = async (ctx: any, next: () => Promise<void>) => {
             await this.run(ctx.req, ctx.res);
-            await next();
+            try {
+                await next();
+            } catch (err) {
+                handlerErrorResponses.add(ctx.res);
+                throw err;
+            }
         };
     }
 
@@ -219,8 +227,8 @@ export class ServeGrip extends ServeGripBase<IncomingMessage, ServerResponse> {
             debug('res.statusCode', res.statusCode);
 
             const gripInstruct = gripInstructGetter();
-            if (gripInstruct != null && !canApplyGripInstruct(statusCode)) {
-                debug('Response status is not 2xx or 304, not adding GripInstruct headers', statusCode);
+            if (gripInstruct != null && handlerErrorResponses.has(res)) {
+                debug('Handler threw an error, not adding GripInstruct headers');
             } else if (gripInstruct != null) {
                 debug("GripInstruct present");
                 if (statusCode === 304) {
