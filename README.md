@@ -10,7 +10,6 @@ This library is usable with the following frameworks:
 * [Hono](https://hono.dev/)
 * [Next.js](https://nextjs.org/)
 * [connect](https://github.com/senchalabs/Connect)
-* [Koa](https://koajs.org/) *experimental support
 
 Supported GRIP servers include:
 
@@ -32,6 +31,8 @@ Authors: Katsuyuki Omuro <komuro@fastly.com>, Konstantin Bokarius <kon@fanout.io
   Use `GripInstructError`, `GripInstructNotAvailableError`, and `GripInstructAlreadyStartedError`.
 - In Hono, `c.var.grip` no longer has `isProxied`, `isSigned`, and `needsSigned`. Use `c.var.gripSig`.
   If you use your own `Env` type, add `gripSig: GripSigContext` to its `Variables`.
+- The experimental Koa support is removed. See the
+  [CHANGELOG](CHANGELOG.md#unreleased) for the upgrade step.
 
 ### Enhancements
 
@@ -168,41 +169,6 @@ serve({ fetch: app.fetch, port: 3000 }, (addr) => {
 > on Fastly Compute, check out the following example applications:
 > - [hono-compute-http](./examples/hono-compute-http)
 > - [hono-compute-ws](./examples/hono-compute-ws)
-
-#### Installation in Koa (experimental)
-
-Import the `ServeGrip` class from `@fanoutio/serve-grip/node` and instantiate it. The Koa middleware is available
-as the `.koa` property on the object. Install it before your routes.
-
-Example:
-```javascript
-import Koa from 'koa';
-import Router from '@koa/router';
-import { ServeGrip } from '@fanoutio/serve-grip/node';
-
-const app = new Koa();
-
-const serveGripMiddleware = new ServeGrip(/* config */);
-app.use(serveGripMiddleware.koa);
-
-const router = new Router();
-
-router.use( '/path', ctx => {
-
-    if (ctx.req.grip.isProxied) {
-        const gripInstruct = res.grip.startInstruct();
-        gripInstruct.addChannel('test');
-        gripInstruct.setHoldStream();
-        ctx.body = '[stream open]\n';
-    }
-
-});
-
-app.use(router.routes())
-    .use(router.allowedMethods());
-
-app.listen(3000);
-```
 
 #### Installation in Next.js
 
@@ -352,7 +318,7 @@ The `grip` parameter may be provided as any of the following:
 After the middleware has run, your handler will receive the Grip context `grip` (On `req` and `res` objects or on the Hono
 context `c`). These provide access to the following:
 
-| Express, Koa, etc.         | Hono                         | Description                                                                                                                                                                         |
+| Express, etc.              | Hono                         | Description                                                                                                                                                                         |
 |----------------------------|------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `req.grip.isProxied`       | `c.var.gripSig.isProxied`    | A boolean value indicating whether the current request has been called via a GRIP proxy.                                                                                            |
 | `req.grip.isSigned`        | `c.var.gripSig.isSigned`     | A boolean value indicating whether the current request is a signed request called via a GRIP proxy.                                                                                 |
@@ -363,7 +329,7 @@ context `c`). These provide access to the following:
 
 To publish messages, obtain a `Publisher`. Use it to publish messages using the endpoints and prefix specified when the middleware was initialized.
 
-| Express, Koa, etc.                   | Hono                        | Description                                                                                                                                                                                |
+| Express, etc.                        | Hono                        | Description                                                                                                                                                                                |
 |--------------------------------------|-----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `serveGripMiddleware.getPublisher()` | `c.var.grip.getPublisher()` | Returns an instance of `Publisher`, which can be used to publish messages to the provided publishing endpoints using the provided prefix. See `@fanoutio/grip` for details on `Publisher`. |
 
@@ -484,7 +450,7 @@ A configuration object must have a `control_uri` string.
 ### Examples
 
 This repository contains examples to illustrate the use of `serve-grip` with Express, Hono (on Node.js and on
-Fastly Compute), Koa, and Next.js. They are in the [`examples`](./examples) directory. For details on each example,
+Fastly Compute), and Next.js. They are in the [`examples`](./examples) directory. For details on each example,
 read the `README.md` file in its directory.
 
 The examples use the `serve-grip` package from this repository. npm installs a copy of the package in each

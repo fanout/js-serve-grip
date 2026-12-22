@@ -32,14 +32,8 @@ declare module 'node:http' {
 type NextFunction = (e?: Error) => void;
 
 export class ServeGrip extends ServeGripBase<IncomingMessage, ServerResponse> {
-    koa: (ctx: any, next: () => Promise<void>) => Promise<void>;
-
     constructor(config?: IServeGripConfig, fn: string = 'exec') {
         super(config, fn);
-        this.koa = async (ctx: any, next: () => Promise<void>) => {
-            await this.run(ctx.req, ctx.res);
-            await next();
-        };
     }
 
     exec(req: IncomingMessage, res: ServerResponse, fn: NextFunction) {
@@ -161,11 +155,10 @@ export class ServeGrip extends ServeGripBase<IncomingMessage, ServerResponse> {
                 const wsContextHeaders = wsContext!.toHeaders();
                 debug("Adding wsContext headers", wsContextHeaders);
                 obj = Object.assign({}, obj, wsContextHeaders);
-                // Koa will set status code 204 when the body has been set to
-                // null. This is probably fine since the main stream
-                // for WS-over-HTTP is supposed to have an empty
-                // body anyway.  However, we will be adding WebSocket
-                // events into the body, so change it to a 200.
+                // A framework can set status code 204 when the body is empty.
+                // This is fine because the main stream for WS-over-HTTP has
+                // an empty body. However, WebSocket events are added to the
+                // body, so the status code is changed to 200.
                 statusCode = 200;
                 reason = 'OK';
             }
