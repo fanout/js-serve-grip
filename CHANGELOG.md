@@ -18,12 +18,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `req.gripSig` in the Node.js middleware (Express, Connect, Next.js, and other Node.js frameworks). It has `isProxied`, `isSigned`, and `needsSigned`, the same as `c.var.gripSig` in Hono. The `GripSigContext` type is also exported from `@fanoutio/serve-grip/node`.
 - `gripVerifyKey` can also be a `JsonWebKey` or a `CryptoKey`. Before, it could be only a `string` or a `Uint8Array`. This applies to `serveGrip` (Hono), `ServeGrip` (Node.js), `verifyGripSig`, and `checkGripSig`.
+
+### Deprecated
+
+- `req.grip.isProxied`, `req.grip.isSigned`, and `req.grip.needsSigned` in the Node.js middleware. Use `req.gripSig`. A later major version will remove these fields. Until then, they have the same values as `req.gripSig`.
+- `c.var.grip.isProxied`, `c.var.grip.isSigned`, and `c.var.grip.needsSigned` in Hono are still deprecated (since 4.4.0). Use `c.var.gripSig`. A later major version will remove these fields.
 
 ### Removed
 
 - **Breaking:** `GripInstructException`, `GripInstructNotAvailableException`, and `GripInstructAlreadyStartedException`. Use `GripInstructError`, `GripInstructNotAvailableError`, and `GripInstructAlreadyStartedError`.
-- **Breaking:** `isProxied`, `isSigned`, and `needsSigned` on the Hono `c.var.grip` (`GripContext`). Use `c.var.gripSig`. `req.grip` in the Node.js middleware does not change.
 - **Breaking:** The experimental Koa support: the `.koa` property of `ServeGrip` from `@fanoutio/serve-grip/node`, and the `koa-http` and `koa-ws` examples.
 
 ### Fixed
@@ -38,8 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Use Node.js 22 or later. On Fastly Compute, use `@fastly/js-compute` 4.0 or later.
 - If you use TypeScript, use TypeScript 5.7 or later. Make sure that the project has the `DOM` lib, or another lib that declares the global `JsonWebKey` and `CryptoKey` types.
 - Replace `GripInstructException` with `GripInstructError`, `GripInstructNotAvailableException` with `GripInstructNotAvailableError`, and `GripInstructAlreadyStartedException` with `GripInstructAlreadyStartedError`.
-- In Hono, replace `c.var.grip.isProxied`, `c.var.grip.isSigned`, and `c.var.grip.needsSigned` with `c.var.gripSig.isProxied`, `c.var.gripSig.isSigned`, and `c.var.gripSig.needsSigned`.
-- In Hono, if you use your own `Env` type with `serveGrip`, add `gripSig: GripSigContext` to its `Variables`, or use the `Variables` type of `@fanoutio/serve-grip/hono`. Import `GripSigContext` from `@fanoutio/serve-grip/hono`. If the `Variables` of your `Env` type have no `gripSig`, `c.var.gripSig` does not type-check.
+- Recommended: replace `req.grip.isProxied`, `req.grip.isSigned`, and `req.grip.needsSigned` with `req.gripSig.isProxied`, `req.gripSig.isSigned`, and `req.gripSig.needsSigned` in the Node.js middleware. In Hono, replace `c.var.grip.isProxied`, `c.var.grip.isSigned`, and `c.var.grip.needsSigned` with the same fields of `c.var.gripSig`. The old fields still work, but they are deprecated, and a later major version will remove them.
+- Recommended: in Hono, if you use your own `Env` type with `serveGrip`, add `gripSig: GripSigContext` to its `Variables`, or use the `Variables` type of `@fanoutio/serve-grip/hono`. Import `GripSigContext` from `@fanoutio/serve-grip/hono`. If the `Variables` of your `Env` type have no `gripSig`, `c.var.gripSig` does not type-check.
 - In the Node.js middleware, use `wsContext` (`accept()`, `send()`, and the other methods) to write WebSocket events. On a WebSocket-over-HTTP response with status 200 or 204, a body given to `res.end()` or `res.send()` is not sent.
 - If you read the `gripProxies` field of a `ServeGrip` instance, it is now an array of configuration objects when `grip` is a GRIP URL and `gripVerifyKey` is set. For the same configuration, a custom `publisherClass` gets these configuration objects, not a URL string, in `applyConfigs()`.
 

@@ -7,7 +7,7 @@ export default async (req, res) => {
     const { method } = req;
     if (method === 'GET') {
 
-        if (req.grip.isProxied) {
+        if (req.gripSig.isProxied) {
 
             const gripInstruct = res.grip.startInstruct();
             gripInstruct.addChannel(CHANNEL_NAME);
