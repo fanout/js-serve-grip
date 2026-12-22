@@ -21,9 +21,22 @@ import { type GripSigContext } from '../gripSig.js';
 import { type IServeGripConfig } from '../IServeGripConfig.js';
 import { type OnAfterSetupParams, ServeGripBase } from '../ServeGripBase.js';
 
+// The type of req.grip. The Grip-Sig fields are deprecated: use req.gripSig.
+export type NodeRequestGrip =
+    & Omit<IRequestGrip, 'isProxied' | 'isSigned' | 'needsSigned'>
+    & {
+        /** @deprecated Use `req.gripSig.isProxied`. */
+        isProxied: boolean,
+        /** @deprecated Use `req.gripSig.isSigned`. */
+        isSigned: boolean,
+        /** @deprecated Use `req.gripSig.needsSigned`. */
+        needsSigned: boolean,
+    }
+;
+
 declare module 'node:http' {
     interface IncomingMessage {
-        grip?: IRequestGrip;
+        grip?: NodeRequestGrip;
         gripSig?: GripSigContext;
     }
     interface ServerResponse {

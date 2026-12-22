@@ -35,7 +35,7 @@ Authors: Katsuyuki Omuro <komuro@fastly.com>, Konstantin Bokarius <kon@fanout.io
 
 - `gripVerifyKey` can also be a `JsonWebKey` or a `CryptoKey`.
 - The Node.js middleware sets `req.gripSig`, the same as `c.var.gripSig` in Hono. `req.grip.isProxied`,
-  `req.grip.isSigned`, `req.grip.needsSigned`, and the same fields of `c.var.grip` in Hono are deprecated.
+  `req.grip.isSigned`, and `req.grip.needsSigned` are deprecated. Use `req.gripSig`.
 
 For the full list and how to upgrade, see [CHANGELOG.md](CHANGELOG.md).
 
@@ -314,8 +314,9 @@ The `grip` parameter may be provided as any of the following:
 
 ### Handling a route
 
-After the middleware has run, your handler will receive the Grip context `grip` (On `req` and `res` objects or on the Hono
-context `c`). These provide access to the following:
+After the middleware has run, your handler will receive the Grip context `grip` and the Grip-Sig result `gripSig` (on the `req` and `res` objects, or
+on the Hono context `c`). You can import the `GripSigContext` type of `gripSig` from `@fanoutio/serve-grip/node` and from
+`@fanoutio/serve-grip/hono`. These provide access to the following:
 
 | Express, etc.              | Hono                         | Description                                                                                                                                                                         |
 |----------------------------|------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
