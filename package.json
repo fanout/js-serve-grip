@@ -101,7 +101,7 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "@fanoutio/grip": "^4.5.0",
+    "@fanoutio/grip": "^5.0.0",
     "callable-instance": "^2.0.0",
     "debug": "^4.3.4"
   },
