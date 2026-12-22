@@ -23,9 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Breaking:** `GripInstructException`, `GripInstructNotAvailableException`, and `GripInstructAlreadyStartedException`. Use `GripInstructError`, `GripInstructNotAvailableError`, and `GripInstructAlreadyStartedError`.
 - **Breaking:** `isProxied`, `isSigned`, and `needsSigned` on the Hono `c.var.grip` (`GripContext`). Use `c.var.gripSig`. `req.grip` in the Node.js middleware does not change.
+- **Breaking:** The experimental Koa support: the `.koa` property of `ServeGrip` from `@fanoutio/serve-grip/node`, and the `koa-http` and `koa-ws` examples.
 
 ### Fixed
 
+- In the Hono `serveGrip` middleware, if the handler or a later middleware throws an error (Hono sets `c.error`), the response from `onError` goes out without changes. It gets no GRIP instruction headers (for example `Grip-Hold` and `Grip-Channel`), no change from 304 to 200, and, for a WebSocket-over-HTTP request, no WebSocket events. The GRIP proxy then does not hold the error response. A response with an error status that the handler sends itself still gets the GRIP instruction headers. The Node.js `ServeGrip` middleware (Express, Connect, Next.js, and other Node.js frameworks) cannot see the error, so it still adds the GRIP instruction headers, and the WebSocket events for status 200 or 204, to the error response. ([#8](https://github.com/fanout/js-serve-grip/issues/8))
 - In the Node.js middleware, the body of a WebSocket-over-HTTP response with status 200 or 204 is only the encoded WebSocket events. The middleware removes a `Content-Length` header that the application or the framework set, and Node.js sends the body with chunked encoding. Before, this header stayed on the response, so the events were cut short or lost, for example after `res.send('')` or `res.sendStatus(204)` in Express. A body that the application gives to `res.end()` is not sent.
 
 ### How to upgrade
