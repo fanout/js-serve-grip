@@ -15,6 +15,7 @@ import type { IResponseGrip } from '../IResponseGrip.js';
 import type { IRequestGrip } from '../IRequestGrip.js';
 import type { IServeGripConfig } from '../IServeGripConfig.js';
 import type { GripSigContext } from '../gripSig.js';
+import { canApplyGripInstruct } from '../gripInstructStatus.js';
 import { type OnAfterSetupParams, ServeGripBase } from '../ServeGripBase.js';
 
 export type { GripSigContext };
@@ -163,7 +164,9 @@ export function serveGrip<E extends { Variables: { grip: GripContext } }>(config
         } else {
 
             const gripInstruct = responseState.getGripInstruct?.();
-            if (gripInstruct != null) {
+            if (gripInstruct != null && !canApplyGripInstruct(c.res.status)) {
+                debug('Response status is not 2xx or 304, not adding GripInstruct headers', c.res.status);
+            } else if (gripInstruct != null) {
                 if (c.res.status === 304) {
                     // Code 304 only allows certain headers.
                     // Some web servers strictly enforce this.

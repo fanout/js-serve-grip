@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** Requires Node.js 22 or later. `package.json` has `"engines": { "node": ">= 22" }`.
 - **Breaking:** On Fastly Compute, requires `@fastly/js-compute` 4.0 or later. The optional peer dependency is now `^4.0.0`.
 - **Breaking:** The type declarations need TypeScript 5.7 or later. They use the global `JsonWebKey` and `CryptoKey` types, so the TypeScript project needs the `DOM` lib, or another lib that declares these types.
+- **Breaking:** The middleware adds the GRIP instruction headers of `startInstruct()` (for example `Grip-Hold` and `Grip-Channel`) only when the status of the response is 2xx or 304. With a different status, the response goes out without these headers. If a handler starts a GRIP instruction and then throws an error, the GRIP proxy does not hold the error response. This applies to the Hono `serveGrip` middleware and to the Node.js `ServeGrip` middleware. A 304 response with a GRIP instruction still gets status 200 and `Grip-Status: 304`. ([#8](https://github.com/fanout/js-serve-grip/issues/8))
 - When `grip` is a GRIP URL and `gripVerifyKey` is set, the URL is parsed into a configuration object, and `gripVerifyKey` is set as its `verify_key`. The key is not added to the URL. A `verify-key` in the URL still has precedence over `gripVerifyKey`.
 
 ### Added
@@ -33,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Replace `GripInstructException` with `GripInstructError`, `GripInstructNotAvailableException` with `GripInstructNotAvailableError`, and `GripInstructAlreadyStartedException` with `GripInstructAlreadyStartedError`.
 - In Hono, replace `c.var.grip.isProxied`, `c.var.grip.isSigned`, and `c.var.grip.needsSigned` with `c.var.gripSig.isProxied`, `c.var.gripSig.isSigned`, and `c.var.gripSig.needsSigned`.
 - In Hono, if you use your own `Env` type with `serveGrip`, add `gripSig: GripSigContext` to its `Variables`, or use the `Variables` type of `@fanoutio/serve-grip/hono`. Import `GripSigContext` from `@fanoutio/serve-grip/hono`. If the `Variables` of your `Env` type have no `gripSig`, `c.var.gripSig` does not type-check.
+- If a handler starts a GRIP instruction and sends a status that is not 2xx or 304 (for example 404), the response no longer gets the GRIP headers. To hold the request and send a different status to the client, send status 200 and call `setStatus()` on the `GripInstruct` (for example `gripInstruct.setStatus(404)`). The middleware then adds `Grip-Status`, and the GRIP proxy uses this status in place of 200, for example for the timeout response of a long-poll hold.
 - If you read the `gripProxies` field of a `ServeGrip` instance, it is now an array of configuration objects when `grip` is a GRIP URL and `gripVerifyKey` is set. For the same configuration, a custom `publisherClass` gets these configuration objects, not a URL string, in `applyConfigs()`.
 
 ## [4.4.0] - 2026-12-16

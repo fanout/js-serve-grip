@@ -134,7 +134,137 @@ describe('Hono serveGrip', () => {
 
     });
 
+    describe('GRIP instruction headers and the response status', () => {
+
+        function createApp(status: number) {
+            const app = new Hono<Env>();
+            app.use(serveGrip<Env>({ grip: `${CONTROL_URI}?verify-key=${SECRET}` }));
+            app.get('/', (c) => {
+                const gripInstruct = c.var.grip.startInstruct();
+                gripInstruct.addChannel('test');
+                gripInstruct.setHoldLongPoll(30);
+                // Hono accepts a body only with a status that allows content.
+                return status === 204 ? c.body(null, 204) : c.body('body', status as 200);
+            });
+            return app;
+        }
+
+        function assertNoGripHeaders(res: Response) {
+            const gripHeaders = [ ...res.headers.keys() ].filter((key) => key.toLowerCase().startsWith('grip-'));
+            assert.deepStrictEqual(gripHeaders, []);
+        }
+
+        it('does not add GRIP headers to the onError response if the handler throws after startInstruct', async () => {
+            const app = new Hono<Env>();
+            app.onError((_err, c) => c.text('error', 500));
+            app.use(serveGrip<Env>({ grip: `${CONTROL_URI}?verify-key=${SECRET}` }));
+            app.get('/', (c) => {
+                const gripInstruct = c.var.grip.startInstruct();
+                gripInstruct.addChannel('test');
+                gripInstruct.setHoldLongPoll();
+                c.var.grip.startInstruct();
+                return c.text('OK');
+            });
+            const res = await app.request('/', { headers: { 'Grip-Sig': await createGripSig(SECRET) } });
+            assert.strictEqual(res.status, 500);
+            assertNoGripHeaders(res);
+            assert.strictEqual(await res.text(), 'error');
+        });
+
+        for (const status of [ 400, 404, 500, 503 ]) {
+            it(`does not add GRIP headers to a ${status} response`, async () => {
+                const init = { headers: { 'Grip-Sig': await createGripSig(SECRET) } };
+                const res = await createApp(status).request('/', init);
+                assert.strictEqual(res.status, status);
+                assertNoGripHeaders(res);
+                assert.strictEqual(await res.text(), 'body');
+            });
+        }
+
+        for (const status of [ 200, 201, 204 ]) {
+            it(`adds GRIP headers to a ${status} response`, async () => {
+                const init = { headers: { 'Grip-Sig': await createGripSig(SECRET) } };
+                const res = await createApp(status).request('/', init);
+                assert.strictEqual(res.status, status);
+                assert.strictEqual(res.headers.get('Grip-Hold'), 'response');
+                assert.strictEqual(res.headers.get('Grip-Timeout'), '30');
+                assert.strictEqual(res.headers.get('Grip-Channel'), 'test');
+                assert.strictEqual(res.headers.get('Grip-Status'), null);
+            });
+        }
+
+        it('adds Grip-Status that the handler sets to a 200 response', async () => {
+            const app = new Hono<Env>();
+            app.use(serveGrip<Env>({ grip: `${CONTROL_URI}?verify-key=${SECRET}` }));
+            app.get('/', (c) => {
+                const gripInstruct = c.var.grip.startInstruct();
+                gripInstruct.addChannel('test');
+                gripInstruct.setHoldLongPoll();
+                gripInstruct.setStatus(404);
+                return c.text('not found yet');
+            });
+            const res = await app.request('/', { headers: { 'Grip-Sig': await createGripSig(SECRET) } });
+            assert.strictEqual(res.status, 200);
+            assert.strictEqual(res.headers.get('Grip-Status'), '404');
+            assert.strictEqual(res.headers.get('Grip-Hold'), 'response');
+        });
+
+        it('applies the prefix to the channel names', async () => {
+            const app = new Hono<Env>();
+            app.use(serveGrip<Env>({ grip: `${CONTROL_URI}?verify-key=${SECRET}`, prefix: 'pre-' }));
+            app.get('/', (c) => {
+                c.var.grip.startInstruct().addChannel('test');
+                return c.text('OK');
+            });
+            const res = await app.request('/', { headers: { 'Grip-Sig': await createGripSig(SECRET) } });
+            assert.strictEqual(res.headers.get('Grip-Channel'), 'pre-test');
+        });
+
+    });
+
     describe('WebSocket-over-HTTP', () => {
+
+        async function wsRequest(app: Hono<Env>) {
+            return app.request('/', {
+                method: 'POST',
+                headers: {
+                    'Grip-Sig': await createGripSig(SECRET),
+                    'Content-Type': 'application/websocket-events',
+                    'Accept': 'application/websocket-events',
+                    'Connection-Id': 'conn-1',
+                },
+                body: 'OPEN\r\n',
+            });
+        }
+
+        it('does not replace the onError response with the outgoing events', async () => {
+            const app = new Hono<Env>();
+            app.onError((_err, c) => c.text('error', 500));
+            app.use(serveGrip<Env>({ grip: `${CONTROL_URI}?verify-key=${SECRET}` }));
+            app.post('/', (c) => {
+                const wsContext = c.var.grip.wsContext;
+                assert.ok(wsContext != null);
+                wsContext.accept();
+                wsContext.send('hello');
+                throw new Error('failure');
+            });
+            const res = await wsRequest(app);
+            assert.strictEqual(res.status, 500);
+            assert.strictEqual(res.headers.get('Content-Type'), 'text/plain; charset=UTF-8');
+            assert.strictEqual(await res.text(), 'error');
+        });
+
+        it('does not replace a 404 response with the outgoing events', async () => {
+            const app = new Hono<Env>();
+            app.use(serveGrip<Env>({ grip: `${CONTROL_URI}?verify-key=${SECRET}` }));
+            app.post('/', (c) => {
+                c.var.grip.wsContext?.accept();
+                return c.text('not found', 404);
+            });
+            const res = await wsRequest(app);
+            assert.strictEqual(res.status, 404);
+            assert.strictEqual(await res.text(), 'not found');
+        });
 
         it('writes the outgoing events as the response body', async () => {
             const app = new Hono<Env>();

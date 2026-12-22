@@ -18,6 +18,7 @@ import {
 import { type IRequestGrip } from '../IRequestGrip.js';
 import { type IResponseGrip } from '../IResponseGrip.js';
 import { type IServeGripConfig } from '../IServeGripConfig.js';
+import { canApplyGripInstruct } from '../gripInstructStatus.js';
 import { type OnAfterSetupParams, ServeGripBase } from '../ServeGripBase.js';
 
 declare module 'node:http' {
@@ -218,7 +219,9 @@ export class ServeGrip extends ServeGripBase<IncomingMessage, ServerResponse> {
             debug('res.statusCode', res.statusCode);
 
             const gripInstruct = gripInstructGetter();
-            if (gripInstruct != null) {
+            if (gripInstruct != null && !canApplyGripInstruct(statusCode)) {
+                debug('Response status is not 2xx or 304, not adding GripInstruct headers', statusCode);
+            } else if (gripInstruct != null) {
                 debug("GripInstruct present");
                 if (statusCode === 304) {
                     // Code 304 only allows certain headers.
