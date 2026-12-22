@@ -33,3 +33,23 @@ export async function signHs256(payload: Record<string, unknown>, key: string | 
 export function createGripSig(key: string | Uint8Array, claims: Record<string, unknown> = {}): Promise<string> {
     return signHs256({ iss: 'fastly', exp: nowSeconds() + 3600, ...claims }, key);
 }
+
+export async function signEs256(payload: Record<string, unknown>, privateKey: CryptoKey): Promise<string> {
+    const signingInput = encodeJson({ alg: 'ES256', typ: 'JWT' }) + '.' + encodeJson(payload);
+    const signature = await crypto.subtle.sign(
+        { name: 'ECDSA', hash: 'SHA-256' },
+        privateKey,
+        textEncoder.encode(signingInput),
+    );
+    return signingInput + '.' + base64UrlEncode(new Uint8Array(signature));
+}
+
+// Creates an ES256 Grip-Sig token that expires in one hour.
+export function createEs256GripSig(privateKey: CryptoKey, claims: Record<string, unknown> = {}): Promise<string> {
+    return signEs256({ iss: 'fastly', exp: nowSeconds() + 3600, ...claims }, privateKey);
+}
+
+// Creates an ECDSA P-256 key pair. The public key can be exported as a JWK.
+export async function createEs256KeyPair(): Promise<CryptoKeyPair> {
+    return crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [ 'sign', 'verify' ]);
+}

@@ -16,7 +16,7 @@ export type GripSigContext = {
 
 export type GripSigConfig = {
     grip?: string | IGripConfig | IGripConfig[];
-    gripVerifyKey?: string | Uint8Array;
+    gripVerifyKey?: string | Uint8Array | JsonWebKey | CryptoKey;
 };
 
 function isGripConfigObject(value: unknown): value is IGripConfig {
