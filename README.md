@@ -483,9 +483,15 @@ A configuration object must have a `control_uri` string.
 
 ### Examples
 
-This repository contains examples to illustrate the use of `serve-grip` in Connect / Express
-and Next.js, which can be found in the `examples` directory.  For details on each example, please
-read the `README.md` files in the corresponding directories.  
+This repository contains examples to illustrate the use of `serve-grip` with Express, Hono (on Node.js and on
+Fastly Compute), Koa, and Next.js. They are in the [`examples`](./examples) directory. For details on each example,
+read the `README.md` file in its directory.
+
+The examples use the `serve-grip` package from this repository. npm installs a copy of the package in each
+example (the `.npmrc` file of each example sets `install-links=true`), so build the package with
+`npm run build-package` in the root directory before you install an example. After you change the source of the
+package, build it again and refresh the copy in the example. For the steps, see
+[Using the local package](./examples/README.md#using-the-local-package).
 
 ### Advanced
 
