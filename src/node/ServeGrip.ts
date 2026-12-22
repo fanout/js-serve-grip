@@ -17,12 +17,14 @@ import {
 
 import { type IRequestGrip } from '../IRequestGrip.js';
 import { type IResponseGrip } from '../IResponseGrip.js';
+import { type GripSigContext } from '../gripSig.js';
 import { type IServeGripConfig } from '../IServeGripConfig.js';
 import { type OnAfterSetupParams, ServeGripBase } from '../ServeGripBase.js';
 
 declare module 'node:http' {
     interface IncomingMessage {
         grip?: IRequestGrip;
+        gripSig?: GripSigContext;
     }
     interface ServerResponse {
         grip?: IResponseGrip;
@@ -58,6 +60,11 @@ export class ServeGrip extends ServeGripBase<IncomingMessage, ServerResponse> {
 
     setRequestGrip(req: IncomingMessage, grip: IRequestGrip) {
         req.grip = grip;
+        req.gripSig = {
+            isProxied: grip.isProxied,
+            isSigned: grip.isSigned,
+            needsSigned: grip.needsSigned,
+        };
     }
 
     isRequestWsOverHttp(req: IncomingMessage) {

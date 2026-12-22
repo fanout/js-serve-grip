@@ -17,7 +17,7 @@ app.use(serveGripMiddleware);
 
 app.get('/api/stream', async function(req, res) {
 
-    if (req.grip.isProxied) {
+    if (req.gripSig.isProxied) {
 
         const gripInstruct = res.grip.startInstruct();
         gripInstruct.addChannel(CHANNEL_NAME);

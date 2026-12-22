@@ -18,6 +18,7 @@ const CONTROL_URI = 'https://api.fastly.com/service/SERVICE_ID';
 type Captured = {
     gripKeys: string[],
     gripSig: GripSigContext,
+    deprecated: GripSigContext,
 };
 
 async function runServeGrip(config: IServeGripConfig, header: string | undefined): Promise<Captured | undefined> {
@@ -28,6 +29,11 @@ async function runServeGrip(config: IServeGripConfig, header: string | undefined
         captured = {
             gripKeys: Object.keys(c.var.grip).sort(),
             gripSig: c.var.gripSig,
+            deprecated: {
+                isProxied: c.var.grip.isProxied,
+                isSigned: c.var.grip.isSigned,
+                needsSigned: c.var.grip.needsSigned,
+            },
         };
         return c.text('OK');
     });
@@ -49,10 +55,19 @@ describe('Hono serveGrip', () => {
         assert.deepStrictEqual(captured.gripSig, { isProxied: false, isSigned: false, needsSigned: false });
     });
 
-    it('sets grip with only wsContext, startInstruct, and getPublisher', async () => {
+    it('sets the deprecated fields of c.var.grip to the values of c.var.gripSig', async () => {
+        const config = { grip: `${CONTROL_URI}?verify-key=${SECRET}` };
+        for (const header of [ undefined, await createGripSig(SECRET), await createGripSig(OTHER_SECRET) ]) {
+            const captured = await runServeGrip(config, header);
+            assert.ok(captured != null);
+            assert.deepStrictEqual(captured.deprecated, captured.gripSig);
+        }
+    });
+
+    it('sets grip with the fields wsContext, startInstruct, getPublisher, and the deprecated Grip-Sig fields', async () => {
         const captured = await runServeGrip({ grip: `${CONTROL_URI}?verify-key=${SECRET}` }, await createGripSig(SECRET));
         assert.ok(captured != null);
-        assert.deepStrictEqual(captured.gripKeys, [ 'getPublisher', 'startInstruct', 'wsContext' ]);
+        assert.deepStrictEqual(captured.gripKeys, [ 'getPublisher', 'isProxied', 'isSigned', 'needsSigned', 'startInstruct', 'wsContext' ]);
     });
 
     it('does not call the handler if there is no configuration', async () => {

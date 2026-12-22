@@ -29,13 +29,15 @@ Authors: Katsuyuki Omuro <komuro@fastly.com>, Konstantin Bokarius <kon@fanout.io
   (for example from the `DOM` lib).
 - `GripInstructException`, `GripInstructNotAvailableException`, and `GripInstructAlreadyStartedException` are removed.
   Use `GripInstructError`, `GripInstructNotAvailableError`, and `GripInstructAlreadyStartedError`.
-- In Hono, `c.var.grip` no longer has `isProxied`, `isSigned`, and `needsSigned`. Use `c.var.gripSig`.
-  If you use your own `Env` type, add `gripSig: GripSigContext` to its `Variables`.
+- In Hono, if you use your own `Env` type with `serveGrip`, add `gripSig: GripSigContext` to its `Variables`.
+  See the note about `c.var.gripSig` in "Handling a route".
 - Koa support is removed.
 
 ### Enhancements
 
 - `gripVerifyKey` can also be a `JsonWebKey` or a `CryptoKey`.
+- The Node.js middleware sets `req.gripSig`, the same as `c.var.gripSig` in Hono. `req.grip.isProxied`,
+  `req.grip.isSigned`, `req.grip.needsSigned`, and the same fields of `c.var.grip` in Hono are deprecated.
 
 For the full list and how to upgrade, see [CHANGELOG.md](CHANGELOG.md).
 
@@ -103,7 +105,7 @@ app.use(serveGripMiddleware);
 
 app.use('/path', (res, req) => {
 
-    if (req.grip.isProxied) {
+    if (req.gripSig.isProxied) {
         const gripInstruct = res.grip.startInstruct();
         gripInstruct.addChannel('test');
         gripInstruct.setHoldStream();
@@ -196,7 +198,7 @@ export default async(req, res) => {
         return;
     }
 
-    if (req.grip.isProxied) {
+    if (req.gripSig.isProxied) {
         const gripInstruct = res.grip.startInstruct();
         gripInstruct.addChannel('test');
         gripInstruct.setHoldStream();
@@ -319,8 +321,9 @@ context `c`). These provide access to the following:
 
 | Express, etc.              | Hono                         | Description                                                                                                                                                                         |
 |----------------------------|------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `req.grip.isProxied`       | `c.var.gripSig.isProxied`    | A boolean value indicating whether the current request has been called via a GRIP proxy.                                                                                            |
-| `req.grip.isSigned`        | `c.var.gripSig.isSigned`     | A boolean value indicating whether the current request is a signed request called via a GRIP proxy.                                                                                 |
+| `req.gripSig.isProxied`    | `c.var.gripSig.isProxied`    | A boolean value indicating whether the current request has been called via a GRIP proxy.                                                                                            |
+| `req.gripSig.isSigned`     | `c.var.gripSig.isSigned`     | A boolean value indicating whether the current request is a signed request called via a GRIP proxy.                                                                                 |
+| `req.gripSig.needsSigned`  | `c.var.gripSig.needsSigned`  | A boolean value that is `true` if the request has a `Grip-Sig` header and each GRIP proxy in the configuration has a verify key.                                                    |
 | `req.grip.wsContext`       | `c.var.grip.wsContext`       | If the current request has been made through WebSocket-Over-HTTP, then a `WebSocketContext` object for the current request. See `@fanoutio/grip` for details on `WebSocketContext`. |
 | `res.grip.startInstruct()` | `c.var.grip.startInstruct()` | Returns an instance of `GripInstruct`, which can be used to issue instructions to the GRIP proxy to hold connections. See `@fanoutio/grip` for details on `GripInstruct`.           |
 
@@ -351,9 +354,11 @@ To publish messages, obtain a `Publisher`. Use it to publish messages using the 
 | `serveGripMiddleware.getPublisher()` | `c.var.grip.getPublisher()` | Returns an instance of `Publisher`, which can be used to publish messages to the provided publishing endpoints using the provided prefix. See `@fanoutio/grip` for details on `Publisher`. |
 
 > [!NOTE]
-> In Hono, `isProxied`, `isSigned`, and `needsSigned` are on `c.var.gripSig`, not on `c.var.grip`.
+> `isProxied`, `isSigned`, and `needsSigned` on `req.grip` (Node.js) and on `c.var.grip` (Hono) are deprecated.
+> They have the same values as `req.gripSig` and `c.var.gripSig`. Use `req.gripSig` and `c.var.gripSig`. A later major
+> version will remove the deprecated fields.
 >
-> If you use your own `Env` type with `serveGrip`, add `gripSig: GripSigContext` to its `Variables`, or use the
+> In Hono, if you use your own `Env` type with `serveGrip`, add `gripSig: GripSigContext` to its `Variables`, or use the
 > `Variables` type. Import `GripSigContext` and `Variables` from `@fanoutio/serve-grip/hono`. If the `Variables` of your
 > `Env` type have no `gripSig`, `c.var.gripSig` does not type-check.
 >

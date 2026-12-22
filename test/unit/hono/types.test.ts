@@ -75,22 +75,19 @@ describe('Hono types', () => {
         assert.deepStrictEqual(await serveRes.json(), SIGNED);
     });
 
-    it('GripContext does not have isProxied, isSigned, or needsSigned', async () => {
+    it('GripContext has the deprecated boolean fields isProxied, isSigned, and needsSigned', async () => {
         const app = new Hono<Env>();
         app.use(serveGrip<Env>({ grip: GRIP_URL }));
         app.get('/', (c) => {
             const grip: GripContext = c.var.grip;
-            // @ts-expect-error GripContext does not have isProxied. Use c.var.gripSig.isProxied.
-            const isProxied: unknown = grip.isProxied;
-            // @ts-expect-error GripContext does not have isSigned. Use c.var.gripSig.isSigned.
-            const isSigned: unknown = grip.isSigned;
-            // @ts-expect-error GripContext does not have needsSigned. Use c.var.gripSig.needsSigned.
-            const needsSigned: unknown = grip.needsSigned;
+            const isProxied: boolean = grip.isProxied;
+            const isSigned: boolean = grip.isSigned;
+            const needsSigned: boolean = grip.needsSigned;
             return c.json({ isProxied, isSigned, needsSigned, gripSig: c.var.gripSig });
         });
 
         const res = await app.request('/', { headers: await gripSigHeaders() });
-        assert.deepStrictEqual(await res.json(), { gripSig: SIGNED });
+        assert.deepStrictEqual(await res.json(), { ...SIGNED, gripSig: SIGNED });
     });
 
     it('verifyGripSig does not accept an Env without gripSig', () => {
