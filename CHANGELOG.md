@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** Requires Node.js 22 or later. `package.json` has `"engines": { "node": ">= 22" }`.
 - **Breaking:** On Fastly Compute, requires `@fastly/js-compute` 4.0 or later. The optional peer dependency is now `^4.0.0`.
 - **Breaking:** The type declarations need TypeScript 5.7 or later. They use the global `JsonWebKey` and `CryptoKey` types, so the TypeScript project needs the `DOM` lib, or another lib that declares these types.
+- **Breaking:** In the Node.js middleware, on a WebSocket-over-HTTP response with status 200 or 204, the encoded WebSocket events replace a body given to `res.end()`, also when there are no events. This also applies to `res.send()` and `res.json()` in Express. Before, this body was sent after the events. Data written before with `res.write()` still comes before the events. The Hono middleware already works in this way.
 - When `grip` is a GRIP URL and `gripVerifyKey` is set, the URL is parsed into a configuration object, and `gripVerifyKey` is set as its `verify_key`. The key is not added to the URL. A `verify-key` in the URL still has precedence over `gripVerifyKey`.
 
 ### Added
@@ -34,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - In the Hono `serveGrip` middleware, if the handler or a later middleware throws an error (Hono sets `c.error`), the response from `onError` goes out without changes. It gets no GRIP instruction headers (for example `Grip-Hold` and `Grip-Channel`), no change from 304 to 200, and, for a WebSocket-over-HTTP request, no WebSocket events. The GRIP proxy then does not hold the error response. A response with an error status that the handler sends itself still gets the GRIP instruction headers. The Node.js `ServeGrip` middleware (Express, Connect, Next.js, and other Node.js frameworks) cannot see the error, so it still adds the GRIP instruction headers, and the WebSocket events for status 200 or 204, to the error response. ([#8](https://github.com/fanout/js-serve-grip/issues/8))
+- In the Node.js middleware, the WebSocket events of a WebSocket-over-HTTP response were cut short or lost when the framework set a `Content-Length` header, for example after `res.send('')` or `res.sendStatus(204)` in Express. The middleware now removes this header.
 
 ### How to upgrade
 
@@ -44,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Replace `GripInstructException` with `GripInstructError`, `GripInstructNotAvailableException` with `GripInstructNotAvailableError`, and `GripInstructAlreadyStartedException` with `GripInstructAlreadyStartedError`.
 - Optional: replace `req.grip.isProxied`, `req.grip.isSigned`, and `req.grip.needsSigned` with `req.gripSig.isProxied`, `req.gripSig.isSigned`, and `req.gripSig.needsSigned` in the Node.js middleware. Replace `c.var.grip.isProxied`, `c.var.grip.isSigned`, and `c.var.grip.needsSigned` with the same fields of `c.var.gripSig` in Hono. The old fields still work, but they are deprecated.
 - In Hono, to read `c.var.gripSig` when you use your own `Env` type with `serveGrip`, add `gripSig: GripSigContext` to its `Variables`, or use the `Variables` type of `@fanoutio/serve-grip/hono`. Import `GripSigContext` from `@fanoutio/serve-grip/hono`. If the `Variables` of your `Env` type have no `gripSig`, `c.var.gripSig` does not type-check.
+- In the Node.js middleware, use `wsContext` (`accept()`, `send()`, and the other methods) to write WebSocket events. On a WebSocket-over-HTTP response with status 200 or 204, a body given to `res.end()` or `res.send()` is not sent.
 - If you read the `gripProxies` field of a `ServeGrip` instance, it is now an array of configuration objects when `grip` is a GRIP URL and `gripVerifyKey` is set. For the same configuration, a custom `publisherClass` gets these configuration objects, not a URL string, in `applyConfigs()`.
 
 ## [4.4.0] - 2026-12-16
