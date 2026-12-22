@@ -459,7 +459,9 @@ if (gripSig.isSigned) {
 The first parameter is the value of the `Grip-Sig` header, or `null` or `undefined` if the request does not have
 the header. The second parameter has the `grip` and `gripVerifyKey` options. The function returns a promise that
 resolves to an object with the same fields as `c.var.gripSig`. If the configuration has no `grip` value, or if it is not
-valid, the function throws an error. The function also throws an error if the GRIP URL or the verify key is not valid.
+valid, the function throws an error. The function also throws an error if the GRIP URL is not valid. If the header is
+present, it also throws an error if a verify key that starts with `base64:` is not valid base64. Other verify keys that
+cannot be used do not cause an error, and `isSigned` is `false`.
 A configuration object must have a `control_uri` string.
 
 ### Examples

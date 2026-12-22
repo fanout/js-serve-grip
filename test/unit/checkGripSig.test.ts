@@ -256,6 +256,20 @@ describe('checkGripSig', () => {
             assert.deepStrictEqual(await checkGripSig(await createGripSig(SECRET), { grip: new Config() }), SIGNED);
         });
 
+        it('throws for a base64: verify key that is not valid base64 only if the header is present', async () => {
+            const config = { grip: CONTROL_URI, gripVerifyKey: 'base64:=@@' };
+            assert.deepStrictEqual(await checkGripSig(undefined, config), NOT_PROXIED);
+            await assert.rejects(checkGripSig(await createGripSig(SECRET), config), TypeError);
+        });
+
+        it('does not throw for a JWK verify key that cannot be used', async () => {
+            const jwks: JsonWebKey[] = [ { kty: 'oct', k: '@@@' }, {}, { kty: 'EC', crv: 'P-256' } ];
+            for (const jwk of jwks) {
+                const config = { grip: CONTROL_URI, gripVerifyKey: jwk };
+                assert.deepStrictEqual(await checkGripSig(await createGripSig(SECRET), config), NOT_VALID);
+            }
+        });
+
         it('returns all false for an empty array', async () => {
             assert.deepStrictEqual(await checkGripSig(await createGripSig(SECRET), { grip: [] }), NOT_PROXIED);
         });
