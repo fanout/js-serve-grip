@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Breaking:** `GripInstructException`, `GripInstructNotAvailableException`, and `GripInstructAlreadyStartedException`. Use `GripInstructError`, `GripInstructNotAvailableError`, and `GripInstructAlreadyStartedError`.
 - **Breaking:** `isProxied`, `isSigned`, and `needsSigned` on the Hono `c.var.grip` (`GripContext`). Use `c.var.gripSig`. `req.grip` in the Node.js middleware does not change.
+- **Breaking:** The experimental Koa support: the `.koa` property of `ServeGrip` from `@fanoutio/serve-grip/node`, and the `koa-http` and `koa-ws` examples.
 
 ### Fixed
 
