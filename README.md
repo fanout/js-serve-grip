@@ -31,8 +31,7 @@ Authors: Katsuyuki Omuro <komuro@fastly.com>, Konstantin Bokarius <kon@fanout.io
   Use `GripInstructError`, `GripInstructNotAvailableError`, and `GripInstructAlreadyStartedError`.
 - In Hono, `c.var.grip` no longer has `isProxied`, `isSigned`, and `needsSigned`. Use `c.var.gripSig`.
   If you use your own `Env` type, add `gripSig: GripSigContext` to its `Variables`.
-- The experimental Koa support is removed. See the
-  [CHANGELOG](CHANGELOG.md) for the upgrade step.
+- Koa support is removed.
 
 ### Enhancements
 
