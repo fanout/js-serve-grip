@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `GripInstructException`, `GripInstructNotAvailableException`, and `GripInstructAlreadyStartedException`. Use `GripInstructError`, `GripInstructNotAvailableError`, and `GripInstructAlreadyStartedError`.
 - **Breaking:** `isProxied`, `isSigned`, and `needsSigned` on the Hono `c.var.grip` (`GripContext`). Use `c.var.gripSig`. `req.grip` in the Node.js middleware does not change.
 
+### Fixed
+
+- In the Node.js middleware, the body of a WebSocket-over-HTTP response with status 200 or 204 is only the encoded WebSocket events. The middleware removes a `Content-Length` header that the application or the framework set, and Node.js sends the body with chunked encoding. Before, this header stayed on the response, so the events were cut short or lost, for example after `res.send('')` or `res.sendStatus(204)` in Express. A body that the application gives to `res.end()` is not sent.
+
 ### How to upgrade
 
 - Do the upgrade steps of `@fanoutio/grip` 5. See the [`@fanoutio/grip` CHANGELOG](https://github.com/fanout/js-grip/blob/main/CHANGELOG.md).

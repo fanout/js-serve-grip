@@ -120,7 +120,10 @@ export class ServeGrip extends ServeGripBase<IncomingMessage, ServerResponse> {
         res.removeHeader = (name) => {
             debug('res.removeHeader - start');
             // If we have a WsContext, then we don't want to allow removing
-            // the following headers.
+            // the following headers. If both Content-Length and
+            // Transfer-Encoding are removed, Node.js sends the body without
+            // framing and closes the connection after the body.
+            // writeHead removes Content-Length.
             let skip = false;
             if (name != null) {
                 const nameLower = name.toLowerCase();
@@ -161,6 +164,17 @@ export class ServeGrip extends ServeGripBase<IncomingMessage, ServerResponse> {
                 const wsContextHeaders = wsContext!.toHeaders();
                 debug("Adding wsContext headers", wsContextHeaders);
                 obj = Object.assign({}, obj, wsContextHeaders);
+                // The body is the encoded WebSocket events. A Content-Length
+                // that the application set is not correct for this body, so
+                // remove it. Node.js then sends the body with chunked encoding.
+                for (const key of Object.keys(obj)) {
+                    if (key.toLowerCase() === 'content-length') {
+                        delete obj[key];
+                    }
+                }
+                if (res.hasHeader('content-length')) {
+                    resRemoveHeader.call(res, 'content-length');
+                }
                 // Koa will set status code 204 when the body has been set to
                 // null. This is probably fine since the main stream
                 // for WS-over-HTTP is supposed to have an empty
@@ -180,9 +194,9 @@ export class ServeGrip extends ServeGripBase<IncomingMessage, ServerResponse> {
         };
 
         debug('res.end');
-        const resEnd = res.end;
+        const resEnd = res.end as (chunk?: any, encoding?: any, callback?: () => void) => ServerResponse;
         // @ts-ignore
-        res.end = (chunk: any, encoding: BufferEncoding, callback: NextFunction) => {
+        res.end = (chunk?: any, encoding?: any, callback?: () => void) => {
             debug('res.end - start');
             debug('res.statusCode', res.statusCode);
             if (res.statusCode === 200 || res.statusCode === 204) {
@@ -190,11 +204,19 @@ export class ServeGrip extends ServeGripBase<IncomingMessage, ServerResponse> {
                 const events = wsContext!.getOutgoingEvents();
                 debug('Encoding and writing events', events );
                 res.write(encodeWebSocketEvents(events));
+                // The encoded WebSocket events are the full body.
+                // Do not write the chunk of the application. Keep only the callback.
+                if (typeof chunk === 'function') {
+                    callback = chunk;
+                } else if (typeof encoding === 'function') {
+                    callback = encoding;
+                }
+                debug('res.end - end');
+                return resEnd.call(res, callback);
             }
             debug('res.end - end');
 
-            // @ts-ignore
-            resEnd.call(res, chunk, encoding, callback);
+            return resEnd.call(res, chunk, encoding, callback);
         };
 
     }
