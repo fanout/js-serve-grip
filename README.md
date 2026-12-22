@@ -326,6 +326,24 @@ context `c`). These provide access to the following:
 
 `startInstruct()` throws `GripInstructNotAvailableError` when the request is not proxied or is a WebSocket-over-HTTP request. It throws `GripInstructAlreadyStartedError` when it is called a second time. Both classes extend `GripInstructError`, which extends `Error`.
 
+The middleware adds the headers of the `GripInstruct` (for example `Grip-Hold` and `Grip-Channel`) to the response, for
+all status codes. If the status is 304, the middleware sends status 200 and `Grip-Status: 304`, because some web
+servers do not allow these headers on a 304 response.
+
+For a WebSocket-over-HTTP request, the middleware writes the outgoing WebSocket events to the response only if the
+status of the response is 200 or 204 and, in Hono, no error was thrown (see below). The middleware then sends status
+200. Otherwise, the response goes out without the events.
+
+If an error is thrown after the middleware runs, the result is different for each framework:
+
+- In Hono, the middleware examines `c.error`. Hono sets `c.error` when the handler or a later middleware throws an
+  error. In this case, the response from `onError` goes out without changes: it gets no headers of the `GripInstruct`
+  and no WebSocket events, for all status codes. The GRIP proxy then does not hold this response. If `onError` calls
+  `startInstruct()`, that instruction also gets no headers.
+- In Express, Connect, Next.js, and other Node.js frameworks, the middleware cannot see the error. The error response
+  gets the headers of the `GripInstruct`. For a WebSocket-over-HTTP request, an error response with status 200 or 204
+  gets the WebSocket events. Call `startInstruct()`, and change the `WebSocketContext`, after the work that can fail.
+
 To publish messages, obtain a `Publisher`. Use it to publish messages using the endpoints and prefix specified when the middleware was initialized.
 
 | Express, etc.                        | Hono                        | Description                                                                                                                                                                                |

@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `isProxied`, `isSigned`, and `needsSigned` on the Hono `c.var.grip` (`GripContext`). Use `c.var.gripSig`. `req.grip` in the Node.js middleware does not change.
 - **Breaking:** The experimental Koa support: the `.koa` property of `ServeGrip` from `@fanoutio/serve-grip/node`, and the `koa-http` and `koa-ws` examples.
 
+### Fixed
+
+- In the Hono `serveGrip` middleware, if the handler or a later middleware throws an error (Hono sets `c.error`), the response from `onError` goes out without changes. It gets no GRIP instruction headers (for example `Grip-Hold` and `Grip-Channel`), no change from 304 to 200, and, for a WebSocket-over-HTTP request, no WebSocket events. The GRIP proxy then does not hold the error response. A response with an error status that the handler sends itself still gets the GRIP instruction headers. The Node.js `ServeGrip` middleware (Express, Connect, Next.js, and other Node.js frameworks) cannot see the error, so it still adds the GRIP instruction headers, and the WebSocket events for status 200 or 204, to the error response. ([#8](https://github.com/fanout/js-serve-grip/issues/8))
+
 ### How to upgrade
 
 - Do the upgrade steps of `@fanoutio/grip` 5. See the [`@fanoutio/grip` CHANGELOG](https://github.com/fanout/js-grip/blob/main/CHANGELOG.md).
