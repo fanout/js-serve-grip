@@ -12,7 +12,7 @@
   "author": "Katsuyuki Omuro <komuro@fastly.com>",
   "license": "MIT",
   "dependencies": {
-    "@fanoutio/grip": "^4.3.1",
+    "@fanoutio/grip": "^5.0.0",
     "@fanoutio/serve-grip": "file:../../",
     "@fastly/hono-fastly-compute": "^0.5.0",
     "@fastly/js-compute": "^4.4.2",
