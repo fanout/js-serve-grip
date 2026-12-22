@@ -35,9 +35,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Hono, replace `c.var.grip.isProxied`, `c.var.grip.isSigned`, and `c.var.grip.needsSigned` with `c.var.gripSig.isProxied`, `c.var.gripSig.isSigned`, and `c.var.gripSig.needsSigned`.
 - In Hono, if you use your own `Env` type with `serveGrip`, add `gripSig: GripSigContext` to its `Variables`, or use the `Variables` type of `@fanoutio/serve-grip/hono`. Import `GripSigContext` from `@fanoutio/serve-grip/hono`. If the `Variables` of your `Env` type have no `gripSig`, `c.var.gripSig` does not type-check.
 - If you read the `gripProxies` field of a `ServeGrip` instance, it is now an array of configuration objects when `grip` is a GRIP URL and `gripVerifyKey` is set. For the same configuration, a custom `publisherClass` gets these configuration objects, not a URL string, in `applyConfigs()`.
-- If you use the `.koa` property of `ServeGrip` for Koa, replace it with your own middleware that calls `run()`. `run()` returns `false` when it already wrote an error response. In this case, do not call `next()`, and set `ctx.respond = false` so that Koa does not write a second response. The `.koa` property did not do this check.
+- If you use the `.koa` property of `ServeGrip` for Koa, replace it with your own middleware that calls `run()`. `run()` returns `false` when it already wrote an error response. In this case, do not call `next()`, so that later middleware and handlers do not run. (The `.koa` property called `next()` in this case, and later handlers ran with `ctx.req.grip` not set.) Also set `ctx.respond = false`, because the response was written directly to `res`. This is the way in Koa to bypass its response handling.
 
   ```javascript
+  import { ServeGrip } from '@fanoutio/serve-grip/node';
+
   const serveGripMiddleware = new ServeGrip(/* config */);
 
   app.use(async (ctx, next) => {

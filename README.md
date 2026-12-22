@@ -32,7 +32,7 @@ Authors: Katsuyuki Omuro <komuro@fastly.com>, Konstantin Bokarius <kon@fanout.io
 - In Hono, `c.var.grip` no longer has `isProxied`, `isSigned`, and `needsSigned`. Use `c.var.gripSig`.
   If you use your own `Env` type, add `gripSig: GripSigContext` to its `Variables`.
 - The experimental Koa support is removed. See the
-  [CHANGELOG](CHANGELOG.md#unreleased) for the upgrade step.
+  [CHANGELOG](CHANGELOG.md) for the upgrade step.
 
 ### Enhancements
 

@@ -155,7 +155,7 @@ export class ServeGrip extends ServeGripBase<IncomingMessage, ServerResponse> {
                 const wsContextHeaders = wsContext!.toHeaders();
                 debug("Adding wsContext headers", wsContextHeaders);
                 obj = Object.assign({}, obj, wsContextHeaders);
-                // A framework can set status code 204 when the body is empty.
+                // A framework or the application can set status code 204 when the body is empty.
                 // This is fine because the main stream for WS-over-HTTP has
                 // an empty body. However, WebSocket events are added to the
                 // body, so the status code is changed to 200.
