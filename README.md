@@ -375,6 +375,7 @@ To publish messages, obtain a `Publisher`. Use it to publish messages using the 
 > `Env` type have no `gripSig`, `c.var.gripSig` does not type-check.
 >
 > ```typescript
+> import { Hono } from 'hono';
 > import { serveGrip, type GripContext, type GripSigContext } from '@fanoutio/serve-grip/hono';
 >
 > type AppEnv = { Variables: { grip: GripContext, gripSig: GripSigContext, user: string } };
