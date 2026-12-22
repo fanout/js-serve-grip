@@ -161,8 +161,7 @@ export function serveGrip<E extends { Variables: { grip: GripContext } }>(config
                 const events = grip.wsContext.getOutgoingEvents();
 
                 c.res = new Response(
-                    // BodyInit accepts only a Uint8Array that uses an ArrayBuffer.
-                    new Uint8Array(encodeWebSocketEvents(events)),
+                    encodeWebSocketEvents(events),
                     {
                         status: 200,
                         headers: wsContextHeaders,

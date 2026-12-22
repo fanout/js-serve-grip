@@ -133,6 +133,36 @@ describe('Hono serveGrip', () => {
 
     });
 
+    describe('WebSocket-over-HTTP', () => {
+
+        it('writes the outgoing events as the response body', async () => {
+            const app = new Hono<Env>();
+            app.use(serveGrip<Env>({ grip: `${CONTROL_URI}?verify-key=${SECRET}` }));
+            app.post('/', (c) => {
+                const wsContext = c.var.grip.wsContext;
+                assert.ok(wsContext != null);
+                assert.ok(wsContext.isOpening());
+                wsContext.accept();
+                wsContext.send('hello');
+                return c.body(null, 200);
+            });
+            const res = await app.request('/', {
+                method: 'POST',
+                headers: {
+                    'Grip-Sig': await createGripSig(SECRET),
+                    'Content-Type': 'application/websocket-events',
+                    'Accept': 'application/websocket-events',
+                    'Connection-Id': 'conn-1',
+                },
+                body: 'OPEN\r\n',
+            });
+            assert.strictEqual(res.status, 200);
+            assert.strictEqual(res.headers.get('Content-Type'), 'application/websocket-events');
+            assert.strictEqual(await res.text(), 'OPEN\r\nTEXT 7\r\nm:hello\r\n');
+        });
+
+    });
+
     describe('304 response', () => {
 
         it('changes the status to 200, keeps the headers of the handler once, and sets Grip-Status', async () => {
