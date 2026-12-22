@@ -158,12 +158,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Source files moved from `/lib` to `/src`
 - Improved README by being more straightforward with the basic use case.
 
-### Deprecated
-
-- `req.grip.isProxied`, `req.grip.isSigned`, and `req.grip.needsSigned` in the Node.js middleware. Use `req.gripSig`.
-- `c.var.grip.isProxied`, `c.var.grip.isSigned`, and `c.var.grip.needsSigned` in Hono. Use `c.var.gripSig`.
-- A later major version will remove these fields. Until then, they have the same values as `req.gripSig` and `c.var.gripSig`.
-
 ### Removed
 - Unlike express-grip, no longer requires the use of pre- and post- middlewares.  A single
   middleware is able to provide the necessary headers and content after routes have run.

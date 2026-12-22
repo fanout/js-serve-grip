@@ -29,8 +29,6 @@ Authors: Katsuyuki Omuro <komuro@fastly.com>, Konstantin Bokarius <kon@fanout.io
   (for example from the `DOM` lib).
 - `GripInstructException`, `GripInstructNotAvailableException`, and `GripInstructAlreadyStartedException` are removed.
   Use `GripInstructError`, `GripInstructNotAvailableError`, and `GripInstructAlreadyStartedError`.
-- In Hono, if you use your own `Env` type with `serveGrip`, add `gripSig: GripSigContext` to its `Variables`.
-  See the note about `c.var.gripSig` in "Handling a route".
 - Koa support is removed.
 
 ### Enhancements
@@ -103,7 +101,7 @@ const app = express();
 const serveGripMiddleware = new ServeGrip(/* config */);
 app.use(serveGripMiddleware); 
 
-app.use('/path', (res, req) => {
+app.use('/path', (req, res) => {
 
     if (req.gripSig.isProxied) {
         const gripInstruct = res.grip.startInstruct();
