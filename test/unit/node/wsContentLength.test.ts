@@ -251,17 +251,21 @@ describe('Node.js ServeGrip WebSocket-over-HTTP response body', () => {
     });
 
     it('does not write the events again when res.end() is called a second time', async () => {
-        let secondEndError: Error | null | undefined;
+        const errorEvents: Error[] = [];
+        let secondEndCalled = false;
         const res = await sendWsRequest(wsHandler((res) => {
+            res.on('error', (err) => errorEvents.push(err));
             res.end();
-            res.end((err?: Error | null) => {
-                secondEndError = err;
+            res.end(() => {
+                secondEndCalled = true;
             });
         }));
         assertEventsResponse(res);
-        // Node.js calls the callback of the second end() with ERR_STREAM_ALREADY_FINISHED.
         await new Promise((resolve) => setImmediate(resolve));
-        assert.strictEqual((secondEndError as NodeJS.ErrnoException | undefined)?.code, 'ERR_STREAM_ALREADY_FINISHED');
+        // A write after the end of the response emits an 'error' event.
+        // The argument of the callback depends on the Node.js version, so the test does not check it.
+        assert.deepStrictEqual(errorEvents, []);
+        assert.strictEqual(secondEndCalled, true);
     });
 
     it('sends two responses on one keep-alive connection', async () => {
