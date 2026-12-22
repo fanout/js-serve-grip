@@ -25,11 +25,13 @@ Authors: Katsuyuki Omuro <komuro@fastly.com>, Konstantin Bokarius <kon@fanout.io
 
 - Uses `@fanoutio/grip` 5. It has its own breaking changes. See the
   [`@fanoutio/grip` CHANGELOG](https://github.com/fanout/js-grip/blob/main/CHANGELOG.md).
-- Requires Node.js 22 or later. On Fastly Compute, requires `@fastly/js-compute` 4.0 or later.
-- The type declarations need TypeScript 5.7 or later.
+- On Node.js, requires version 22 or later. On Fastly Compute, requires `@fastly/js-compute` 4.0 or later.
+- The type declarations need TypeScript 5.7 or later, and the global `JsonWebKey` and `CryptoKey` types
+  (for example from the `DOM` lib).
 - `GripInstructException`, `GripInstructNotAvailableException`, and `GripInstructAlreadyStartedException` are removed.
   Use `GripInstructError`, `GripInstructNotAvailableError`, and `GripInstructAlreadyStartedError`.
 - In Hono, `c.var.grip` no longer has `isProxied`, `isSigned`, and `needsSigned`. Use `c.var.gripSig`.
+  If you use your own `Env` type, add `gripSig: GripSigContext` to its `Variables`.
 
 ### Enhancements
 
@@ -78,9 +80,11 @@ Install the library.
 npm install @fanoutio/serve-grip
 ```
 
-This library requires Node.js 22 or later, or another runtime that supports the Fetch API and WebCrypto.
+On Node.js, this library requires version 22 or later. Other runtimes need the Fetch API and WebCrypto.
 On Fastly Compute, it requires `@fastly/js-compute` 4.0 or later.
-The type declarations need TypeScript 5.7 or later.
+
+The type declarations need TypeScript 5.7 or later. They use the global `JsonWebKey` and `CryptoKey` types, so your
+TypeScript project needs the `DOM` lib, or another lib that declares these types.
 
 #### Installation in Express / Connect
 
@@ -365,6 +369,18 @@ To publish messages, obtain a `Publisher`. Use it to publish messages using the 
 
 > [!NOTE]
 > In Hono, `isProxied`, `isSigned`, and `needsSigned` are on `c.var.gripSig`, not on `c.var.grip`.
+>
+> If you use your own `Env` type with `serveGrip`, add `gripSig: GripSigContext` to its `Variables`, or use the
+> `Variables` type. Import `GripSigContext` and `Variables` from `@fanoutio/serve-grip/hono`. If the `Variables` of your
+> `Env` type have no `gripSig`, `c.var.gripSig` does not type-check.
+>
+> ```typescript
+> import { serveGrip, type GripContext, type GripSigContext } from '@fanoutio/serve-grip/hono';
+>
+> type AppEnv = { Variables: { grip: GripContext, gripSig: GripSigContext, user: string } };
+> const app = new Hono<AppEnv>();
+> app.use(serveGrip<AppEnv>(() => /* config */));
+> ```
 
 ### Checking only the Grip-Sig header
 

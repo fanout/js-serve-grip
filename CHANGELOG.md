@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** Uses `@fanoutio/grip` 5. `@fanoutio/grip` 5 has its own breaking changes, for example the key types and the minimum versions of Node.js and `@fastly/js-compute`. See the [`@fanoutio/grip` CHANGELOG](https://github.com/fanout/js-grip/blob/main/CHANGELOG.md).
 - **Breaking:** Requires Node.js 22 or later. `package.json` has `"engines": { "node": ">= 22" }`.
 - **Breaking:** On Fastly Compute, requires `@fastly/js-compute` 4.0 or later. The optional peer dependency is now `^4.0.0`.
-- **Breaking:** The type declarations need TypeScript 5.7 or later.
+- **Breaking:** The type declarations need TypeScript 5.7 or later. They use the global `JsonWebKey` and `CryptoKey` types, so the TypeScript project needs the `DOM` lib, or another lib that declares these types.
 - When `grip` is a GRIP URL and `gripVerifyKey` is set, the URL is parsed into a configuration object, and `gripVerifyKey` is set as its `verify_key`. The key is not added to the URL. A `verify-key` in the URL still has precedence over `gripVerifyKey`.
 
 ### Added
@@ -29,10 +29,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Do the upgrade steps of `@fanoutio/grip` 5. See the [`@fanoutio/grip` CHANGELOG](https://github.com/fanout/js-grip/blob/main/CHANGELOG.md).
 - If your application also depends on `@fanoutio/grip`, use version 5.
 - Use Node.js 22 or later. On Fastly Compute, use `@fastly/js-compute` 4.0 or later.
-- If you use TypeScript, use TypeScript 5.7 or later.
+- If you use TypeScript, use TypeScript 5.7 or later. Make sure that the project has the `DOM` lib, or another lib that declares the global `JsonWebKey` and `CryptoKey` types.
 - Replace `GripInstructException` with `GripInstructError`, `GripInstructNotAvailableException` with `GripInstructNotAvailableError`, and `GripInstructAlreadyStartedException` with `GripInstructAlreadyStartedError`.
 - In Hono, replace `c.var.grip.isProxied`, `c.var.grip.isSigned`, and `c.var.grip.needsSigned` with `c.var.gripSig.isProxied`, `c.var.gripSig.isSigned`, and `c.var.gripSig.needsSigned`.
-- If you read the `gripProxies` field of a `ServeGrip` instance, it is now an array of configuration objects when `grip` is a GRIP URL and `gripVerifyKey` is set.
+- In Hono, if you use your own `Env` type with `serveGrip`, add `gripSig: GripSigContext` to its `Variables`, or use the `Variables` type of `@fanoutio/serve-grip/hono`. Import `GripSigContext` from `@fanoutio/serve-grip/hono`. If the `Variables` of your `Env` type have no `gripSig`, `c.var.gripSig` does not type-check.
+- If you read the `gripProxies` field of a `ServeGrip` instance, it is now an array of configuration objects when `grip` is a GRIP URL and `gripVerifyKey` is set. For the same configuration, a custom `publisherClass` gets these configuration objects, not a URL string, in `applyConfigs()`.
 
 ## [4.4.0] - 2026-12-16
 
