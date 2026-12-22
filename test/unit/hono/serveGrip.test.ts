@@ -15,7 +15,7 @@ const OTHER_SECRET = 'other-secret';
 const CONTROL_URI = 'https://api.fastly.com/service/SERVICE_ID';
 
 type Captured = {
-    grip: GripSigContext,
+    gripKeys: string[],
     gripSig: GripSigContext,
 };
 
@@ -24,10 +24,8 @@ async function runServeGrip(config: IServeGripConfig, header: string | undefined
     const app = new Hono<Env>();
     app.use(serveGrip<Env>(config));
     app.get('/', (c) => {
-        const grip = c.var.grip;
         captured = {
-            // The deprecated fields of c.var.grip are compared with c.var.gripSig.
-            grip: { isProxied: grip.isProxied, isSigned: grip.isSigned, needsSigned: grip.needsSigned },
+            gripKeys: Object.keys(c.var.grip).sort(),
             gripSig: c.var.gripSig,
         };
         return c.text('OK');
@@ -38,18 +36,22 @@ async function runServeGrip(config: IServeGripConfig, header: string | undefined
 
 describe('Hono serveGrip', () => {
 
-    it('sets gripSig to the same values as the fields of grip', async () => {
+    it('sets gripSig for a valid signature', async () => {
         const captured = await runServeGrip({ grip: `${CONTROL_URI}?verify-key=${SECRET}` }, await createGripSig(SECRET));
         assert.ok(captured != null);
         assert.deepStrictEqual(captured.gripSig, { isProxied: true, isSigned: true, needsSigned: true });
-        assert.deepStrictEqual(captured.gripSig, captured.grip);
     });
 
     it('sets gripSig to all false if there is no Grip-Sig header', async () => {
         const captured = await runServeGrip({ grip: `${CONTROL_URI}?verify-key=${SECRET}` }, undefined);
         assert.ok(captured != null);
         assert.deepStrictEqual(captured.gripSig, { isProxied: false, isSigned: false, needsSigned: false });
-        assert.deepStrictEqual(captured.gripSig, captured.grip);
+    });
+
+    it('sets grip with only wsContext, startInstruct, and getPublisher', async () => {
+        const captured = await runServeGrip({ grip: `${CONTROL_URI}?verify-key=${SECRET}` }, await createGripSig(SECRET));
+        assert.ok(captured != null);
+        assert.deepStrictEqual(captured.gripKeys, [ 'getPublisher', 'startInstruct', 'wsContext' ]);
     });
 
     it('does not call the handler if there is no configuration', async () => {
@@ -86,7 +88,6 @@ describe('Hono serveGrip', () => {
                     const header = await createHeader();
                     const captured = await runServeGrip(config, header);
                     assert.ok(captured != null);
-                    assert.deepStrictEqual(captured.gripSig, captured.grip);
                     assert.deepStrictEqual(captured.gripSig, await checkGripSig(header, config));
                 });
             }

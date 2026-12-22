@@ -23,12 +23,6 @@ export type GripContext =
     & Omit<IRequestGrip, 'isProxied' | 'isSigned' | 'needsSigned'>
     & IResponseGrip
     & {
-        /** @deprecated Use `c.var.gripSig.isProxied`. */
-        isProxied: boolean,
-        /** @deprecated Use `c.var.gripSig.isSigned`. */
-        isSigned: boolean,
-        /** @deprecated Use `c.var.gripSig.needsSigned`. */
-        needsSigned: boolean,
         getPublisher: () => Publisher,
     }
 ;
@@ -135,14 +129,11 @@ export function serveGrip<E extends { Variables: { grip: GripContext } }>(config
             return;
         }
 
-        const grip = Object.assign(
-            {},
-            requestState.grip,
-            responseState.grip,
-            {
-                getPublisher: serveGripInstance.getPublisher.bind(serveGripInstance),
-            },
-        );
+        const grip: GripContext = {
+            wsContext: requestState.grip.wsContext,
+            startInstruct: responseState.grip.startInstruct,
+            getPublisher: serveGripInstance.getPublisher.bind(serveGripInstance),
+        };
         c.set('grip', grip);
         // E can be an Env without gripSig in its Variables. This cast changes only the type.
         // The value is set for all Env types.
